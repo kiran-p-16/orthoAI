@@ -1,0 +1,25 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.benchmarks/
+
+# Environment / IDE
+.env
+.venv
+env/
+venv/
+.vscode/
+.idea/
+
+# Large model files & datasets
+models/*.pth
+data/
+data_real/
+outputs/
+*.pdf
+
+# Operating system files
+.DS_Store
+Thumbs.db

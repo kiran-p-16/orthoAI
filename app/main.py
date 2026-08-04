@@ -1,0 +1,238 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.concurrency import run_in_threadpool
+from starlette.background import BackgroundTasks
+import base64
+import io
+import os
+import uuid
+import tempfile
+from PIL import Image
+from pathlib import Path
+from typing import Optional
+import torch
+
+# Assuming the src directory is in the python path or correctly structured
+from src.model import OrthoAIModel, load_model
+from src.explainability import GradCAMExplainer
+from src.report_generator import generate_report
+from src import CLASS_NAMES
+
+def get_device() -> torch.device:
+    """Detect and return the appropriate PyTorch device."""
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    elif torch.backends.mps.is_available():
+        return torch.device("mps")
+    else:
+        return torch.device("cpu")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    Lifespan context manager to load the ML model and explainer at startup.
+    """
+    device = get_device()
+    model_path = Path('models/best_model.pth')
+    
+    print(f"Loading model on device: {device}...")
+    try:
+        if model_path.exists():
+            model = load_model(str(model_path), device=device, num_classes=len(CLASS_NAMES))
+            print("Loaded checkpoint from models/best_model.pth")
+        else:
+            model = OrthoAIModel(num_classes=len(CLASS_NAMES), pretrained=True)
+            model.to(device)
+            model.eval()
+            print("Loaded base OrthoAIModel with ImageNet weights")
+            
+        explainer = GradCAMExplainer(model, device)
+        
+        app.state.model = model
+        app.state.explainer = explainer
+        app.state.device = device
+        
+    except Exception as e:
+        print(f"Error loading model: {e}")
+        # Depending on requirements, we might want to fail startup here
+        app.state.model = None
+        app.state.explainer = None
+        app.state.device = device
+
+    yield
+    
+    # Cleanup on shutdown (if necessary)
+    app.state.model = None
+    app.state.explainer = None
+
+
+app = FastAPI(title="OrthoAI API", lifespan=lifespan)
+
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+def encode_image_to_base64(img: Image.Image) -> str:
+    """
+    Convert a PIL Image to a base64 string for web display.
+    """
+    buffered = io.BytesIO()
+    img.save(buffered, format="PNG")
+    img_str = base64.b64encode(buffered.getvalue()).decode("utf-8")
+    return f"data:image/png;base64,{img_str}"
+
+
+@app.get("/api/health")
+async def health_check():
+    """Health check endpoint."""
+    return {
+        "status": "healthy",
+        "model_loaded": app.state.model is not None,
+        "device": str(app.state.device)
+    }
+
+
+@app.post("/api/predict")
+async def predict(file: UploadFile = File(...)):
+    """
+    Predicts the condition from an uploaded X-ray image and returns Grad-CAM visual explanations.
+    """
+    if not file.content_type.startswith('image/'):
+        raise HTTPException(status_code=400, detail="File uploaded is not an image")
+        
+    if app.state.explainer is None:
+        raise HTTPException(status_code=500, detail="Model explainer not initialized")
+
+    try:
+        contents = await file.read()
+        
+        # Save temp file
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as temp_img:
+            temp_img.write(contents)
+            temp_path = temp_img.name
+
+        try:
+            # Run inference in a threadpool to avoid blocking event loop
+            results = await run_in_threadpool(
+                app.state.explainer.generate_heatmap,
+                temp_path
+            )
+            
+            # Encode images to base64
+            orig_b64 = encode_image_to_base64(results['original_image'])
+            heatmap_b64 = encode_image_to_base64(results['overlay_image'])
+            
+            return {
+                "prediction": results['predicted_class'],
+                "confidence": results['confidence'],
+                "probabilities": results['probabilities'],
+                "heatmap_base64": heatmap_b64,
+                "original_base64": orig_b64
+            }
+            
+        finally:
+            # Clean up temp file
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+                
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error during prediction: {str(e)}")
+
+
+def cleanup_file(path: str):
+    """Helper to delete a file after response is sent."""
+    if os.path.exists(path):
+        try:
+            os.remove(path)
+        except Exception:
+            pass
+
+@app.post("/api/generate-report")
+async def generate_report_endpoint(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    patient_id: Optional[str] = Form(None)
+):
+    """
+    Generates a full diagnostic PDF report for the uploaded X-ray image.
+    """
+    if not file.content_type.startswith('image/'):
+        raise HTTPException(status_code=400, detail="File uploaded is not an image")
+        
+    if app.state.explainer is None:
+        raise HTTPException(status_code=500, detail="Model explainer not initialized")
+        
+    pid = patient_id if patient_id else str(uuid.uuid4())[:8].upper()
+
+    try:
+        contents = await file.read()
+        
+        # Temp dir for images
+        temp_dir = tempfile.mkdtemp()
+        orig_path = os.path.join(temp_dir, "original.png")
+        heatmap_path = os.path.join(temp_dir, "heatmap.png")
+        pdf_path = os.path.join(temp_dir, f"report_{pid}.pdf")
+        
+        with open(orig_path, "wb") as f:
+            f.write(contents)
+
+        # Run model inference
+        results = await run_in_threadpool(
+            app.state.explainer.generate_heatmap,
+            orig_path
+        )
+        
+        # Save heatmap image
+        results['overlay_image'].save(heatmap_path)
+        
+        # Generate the PDF
+        await run_in_threadpool(
+            generate_report,
+            patient_id=pid,
+            prediction=results['predicted_class'],
+            confidence=results['confidence'],
+            probabilities=results['probabilities'],
+            original_image_path=orig_path,
+            heatmap_image_path=heatmap_path,
+            output_path=pdf_path
+        )
+        
+        # Clean up the images immediately
+        if os.path.exists(orig_path):
+            os.remove(orig_path)
+        if os.path.exists(heatmap_path):
+            os.remove(heatmap_path)
+            
+        # Clean up PDF after it is served
+        background_tasks.add_task(cleanup_file, pdf_path)
+        
+        return FileResponse(
+            path=pdf_path, 
+            filename=f"OrthoAI_Report_{pid}.pdf", 
+            media_type='application/pdf'
+        )
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating report: {str(e)}")
+
+
+@app.get("/", response_class=HTMLResponse)
+async def serve_frontend():
+    """Serves the frontend HTML page."""
+    frontend_path = Path(__file__).parent.parent / 'frontend' / 'index.html'
+    if not frontend_path.exists():
+        raise HTTPException(status_code=404, detail="Frontend not found")
+        
+    try:
+        with open(frontend_path, "r", encoding="utf-8") as f:
+            html_content = f.read()
+        return HTMLResponse(content=html_content)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error reading frontend file: {str(e)}")

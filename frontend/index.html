@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrthoAI - AI-Powered Bone Disease Diagnostic System</title>
+    <meta name="description" content="Advanced AI medical dashboard for bone disease diagnosis, detecting fractures, osteoporosis, and bone cancer from X-ray images.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        medical: {
+                            bg: '#020617', // slate-950
+                            card: 'rgba(15, 23, 42, 0.8)', // slate-900/80
+                            primary: '#22d3ee', // cyan-400
+                            secondary: '#3b82f6', // blue-500
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.6s ease-out forwards',
+                        'slide-up': 'slideUp 0.6s ease-out forwards',
+                        'pulse-glow': 'pulseGlow 2s infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(20px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        pulseGlow: {
+                            '0%, 100%': { boxShadow: '0 0 10px rgba(34, 211, 238, 0.2)' },
+                            '50%': { boxShadow: '0 0 20px rgba(34, 211, 238, 0.5)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #020617;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(34, 211, 238, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.05), transparent 25%);
+            color: #f1f5f9;
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .glass-card:hover {
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.1);
+            border-color: rgba(34, 211, 238, 0.2);
+        }
+
+        .drag-active {
+            border-color: #22d3ee !important;
+            background: rgba(34, 211, 238, 0.05);
+            transform: scale(1.02);
+        }
+
+        .bar-animate {
+            width: 0%;
+            transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 80%;
+            max-height: 250px;
+        }
+        
+        .circle-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.1);
+            stroke-width: 2.5;
+        }
+        
+        .circle {
+            fill: none;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1.5s ease-out;
+        }
+        
+        .percentage {
+            fill: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+            font-weight: 700;
+            font-size: 0.5em;
+            text-anchor: middle;
+        }
+
+        /* Toast styles */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: toast-in 0.3s forwards, toast-out 0.3s 3s forwards;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .toast-error { background: #e11d48; border-left: 4px solid #9f1239; }
+        .toast-success { background: #059669; border-left: 4px solid #047857; }
+
+        @keyframes toast-in { to { opacity: 1; transform: translateY(0); } }
+        @keyframes toast-out { to { opacity: 0; transform: translateY(-20px); } }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="antialiased flex flex-col">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800/50 glass-card sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl" role="img" aria-label="bone">🦴</span>
+                <div>
+                    <h1 class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-500 tracking-tight">OrthoAI</h1>
+                    <p class="text-xs text-slate-400 font-medium hidden sm:block">AI-Powered Bone Disease Diagnostic System</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-800">
+                <div id="health-dot" class="w-2.5 h-2.5 rounded-full bg-slate-600"></div>
+                <span id="health-text" class="text-xs font-medium text-slate-400">System Status</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Upload -->
+            <section class="lg:col-span-5 flex flex-col gap-6 animate-fade-in">
+                <article class="glass-card rounded-2xl p-6 sm:p-8">
+                    <h2 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        Upload Analysis
+                    </h2>
+                    
+                    <div id="drop-zone" class="border-2 border-dashed border-slate-700 rounded-xl p-8 text-center cursor-pointer transition-all duration-200 hover:border-slate-500 hover:bg-slate-800/30 group">
+                        <input type="file" id="file-input" class="hidden" accept=".png,.jpg,.jpeg,.bmp" />
+                        
+                        <div id="upload-prompt" class="flex flex-col items-center gap-4">
+                            <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center group-hover:scale-110 transition-transform duration-200">
+                                <svg class="w-8 h-8 text-slate-400 group-hover:text-cyan-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            </div>
+                            <div>
+                                <p class="text-sm font-medium text-slate-300">Drag & drop X-ray image</p>
+                                <p class="text-xs text-slate-500 mt-1">or click to browse from device</p>
+                            </div>
+                            <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 bg-slate-800/50 px-2 py-1 rounded">PNG, JPG, JPEG, BMP (Max 20MB)</span>
+                        </div>
+                        
+                        <div id="preview-container" class="hidden flex flex-col items-center">
+                            <img id="image-preview" src="" alt="Preview" class="max-h-48 rounded-lg object-contain shadow-lg border border-slate-700" />
+                            <p id="file-name" class="mt-3 text-sm font-medium text-cyan-400 truncate w-full px-4"></p>
+                            <button id="remove-file" class="mt-2 text-xs text-rose-400 hover:text-rose-300">Remove Image</button>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 space-y-4">
+                        <div>
+                            <label for="patient-id" class="block text-xs font-medium text-slate-400 mb-1">Patient ID (Optional)</label>
+                            <input type="text" id="patient-id" placeholder="e.g. PAT-2023-891" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors">
+                        </div>
+                        
+                        <button id="analyze-btn" disabled class="w-full relative overflow-hidden bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-cyan-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed group">
+                            <span id="btn-text" class="relative z-10 flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                Analyze X-ray
+                            </span>
+                            <span id="btn-loading" class="hidden relative z-10 flex items-center justify-center gap-2">
+                                <svg class="animate-spin w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                Processing Analysis...
+                            </span>
+                        </button>
+                    </div>
+                </article>
+            </section>
+            
+            <!-- Right Column: Results (Hidden initially) -->
+            <section id="results-section" class="lg:col-span-7 hidden opacity-0 flex flex-col gap-6">
+                
+                <!-- Diagnosis Banner -->
+                <article class="glass-card rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/10 to-transparent pointer-events-none"></div>
+                    <div class="relative z-10 text-center sm:text-left">
+                        <h3 class="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-1">Primary Finding</h3>
+                        <div id="primary-diagnosis" class="text-3xl sm:text-4xl font-extrabold text-white mb-2">Analyzing...</div>
+                        <p id="diagnosis-desc" class="text-sm text-slate-400">Based on AI morphological analysis</p>
+                    </div>
+                    
+                    <div class="relative z-10 w-28 h-28 flex-shrink-0">
+                        <svg viewBox="0 0 36 36" class="circular-chart w-full h-full drop-shadow-xl">
+                            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="confidence-circle" class="circle" stroke="#22d3ee" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <text id="confidence-text" x="18" y="20.35" class="percentage">0%</text>
+                        </svg>
+                        <div class="text-center mt-1 text-[10px] font-medium text-slate-400 uppercase">Confidence</div>
+                    </div>
+                </article>
+
+                <!-- Visual Evidence -->
+                <article class="glass-card rounded-2xl p-6">
+                    <h3 class="text-sm font-semibold text-slate-300 uppercase tracking-wider mb-4 border-b border-slate-700/50 pb-2">Visual Evidence (Grad-CAM)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="flex flex-col gap-2">
+                            <span class="text-xs font-medium text-slate-400 text-center">Original Scan</span>
+                            <div class="bg-slate-900/50 rounded-lg p-2 border border-slate-700/50 h-48 sm:h-64 flex items-center justify-center overflow-hidden">
+                                <img id="res-original" src="" alt="Original" class="max-w-full max-h-full object-contain rounded">
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <span class="text-xs font-medium text-slate-400 text-center">Attention Heatmap</span>
+                            <div class="bg-slate-900/50 rounded-lg p-2 border border-slate-700/50 h-48 sm:h-64 flex items-center justify-center overflow-hidden relative">
+                                <img id="res-heatmap" src="" alt="Heatmap" class="max-w-full max-h-full object-contain rounded">
+                                <div class="absolute bottom-3 right-3 flex flex-col gap-1 bg-slate-900/80 p-1.5 rounded text-[8px] font-mono border border-slate-700">
+                                    <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-sm bg-red-500"></div> High Impact</div>
+                                    <div class="flex items-center gap-1"><div class="w-2 h-2 rounded-sm bg-blue-500"></div> Low Impact</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Detailed Probabilities -->
+                <article class="glass-card rounded-2xl p-6">
+                    <div class="flex items-center justify-between border-b border-slate-700/50 pb-2 mb-4">
+                        <h3 class="text-sm font-semibold text-slate-300 uppercase tracking-wider">Probability Breakdown</h3>
+                        
+                        <button id="download-btn" class="text-xs flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 px-3 py-1.5 rounded border border-slate-700 transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            Export PDF
+                        </button>
+                    </div>
+                    
+                    <div class="space-y-4" id="probabilities-container">
+                        <!-- Bars injected via JS -->
+                    </div>
+                </article>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-6 border-t border-slate-800/50 text-center">
+        <p class="text-xs text-slate-500 flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            AI-assisted analysis. Not a substitute for professional medical diagnosis. Consult a radiologist for final verification.
+        </p>
+    </footer>
+
+    <div id="toast-container"></div>
+
+    <script>
+        // Constants & State
+        const API_BASE = '/api';
+        let currentFile = null;
+        let isHealthy = false;
+
+        // Colors mapping for classes
+        const classConfig = {
+            'Normal': { color: '#34d399', bgClass: 'bg-emerald-500' }, // emerald-400
+            'Fracture': { color: '#fbbf24', bgClass: 'bg-amber-500' }, // amber-400
+            'Osteoporosis': { color: '#f97316', bgClass: 'bg-orange-500' }, // orange-500
+            'Bone_Cancer': { color: '#f43f5e', bgClass: 'bg-rose-500' }, // rose-500
+            'default': { color: '#3b82f6', bgClass: 'bg-blue-500' }
+        };
+
+        // DOM Elements
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const uploadPrompt = document.getElementById('upload-prompt');
+        const previewContainer = document.getElementById('preview-container');
+        const imagePreview = document.getElementById('image-preview');
+        const fileName = document.getElementById('fileName'); // Fix ID
+        const fileNameDisplay = document.getElementById('file-name');
+        const removeFileBtn = document.getElementById('remove-file');
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const btnText = document.getElementById('btn-text');
+        const btnLoading = document.getElementById('btn-loading');
+        const patientIdInput = document.getElementById('patient-id');
+        const healthDot = document.getElementById('health-dot');
+        const healthText = document.getElementById('health-text');
+        
+        const resultsSection = document.getElementById('results-section');
+        const primaryDiagnosis = document.getElementById('primary-diagnosis');
+        const confidenceCircle = document.getElementById('confidence-circle');
+        const confidenceText = document.getElementById('confidence-text');
+        const resOriginal = document.getElementById('res-original');
+        const resHeatmap = document.getElementById('res-heatmap');
+        const probabilitiesContainer = document.getElementById('probabilities-container');
+        const downloadBtn = document.getElementById('download-btn');
+
+        // Toast Notification Function
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
+        }
+
+        // Initialize Health Check
+        async function checkHealth() {
+            try {
+                const res = await fetch(`${API_BASE}/health`);
+                if(res.ok) {
+                    const data = await res.json();
+                    healthDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]';
+                    healthText.textContent = data.device ? `API Online (${data.device})` : 'API Online';
+                    isHealthy = true;
+                } else {
+                    throw new Error('API down');
+                }
+            } catch (err) {
+                healthDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                healthText.textContent = 'API Offline';
+                console.warn('Health check failed:', err);
+                isHealthy = false;
+            }
+        }
+        
+        checkHealth();
+        // setInterval(checkHealth, 30000); // Check every 30s
+
+        // File Drag & Drop Handling
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.add('drag-active'), false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropZone.addEventListener(eventName, () => dropZone.classList.remove('drag-active'), false);
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        });
+
+        dropZone.addEventListener('click', (e) => {
+            if(e.target !== removeFileBtn) {
+                fileInput.click();
+            }
+        });
+
+        fileInput.addEventListener('change', function() {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            const file = files[0];
+            
+            // Validate
+            const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/bmp'];
+            if (!validTypes.includes(file.type)) {
+                showToast('Invalid file type. Please upload an image.', 'error');
+                return;
+            }
+            if (file.size > 20 * 1024 * 1024) {
+                showToast('File too large. Maximum size is 20MB.', 'error');
+                return;
+            }
+
+            currentFile = file;
+            
+            // Preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                fileNameDisplay.textContent = file.name;
+                uploadPrompt.classList.add('hidden');
+                previewContainer.classList.remove('hidden');
+                analyzeBtn.disabled = false;
+                
+                // Hide results if showing
+                resultsSection.classList.add('hidden');
+                resultsSection.classList.remove('animate-slide-up');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        removeFileBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            currentFile = null;
+            fileInput.value = '';
+            uploadPrompt.classList.remove('hidden');
+            previewContainer.classList.add('hidden');
+            analyzeBtn.disabled = true;
+            imagePreview.src = '';
+        });
+
+        // Analyze Analysis Request
+        analyzeBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+            
+            // UI State: Loading
+            analyzeBtn.disabled = true;
+            btnText.classList.add('hidden');
+            btnLoading.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+            resultsSection.classList.remove('animate-slide-up');
+
+            const formData = new FormData();
+            formData.append('file', currentFile);
+            
+            try {
+                // In a real app, point to actual API.
+                // Using mock delay here for UI demonstration if fetch fails due to missing backend
+                const response = await fetch(`${API_BASE}/predict`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                
+                const data = await response.json();
+                renderResults(data);
+                showToast('Analysis completed successfully');
+                
+            } catch (error) {
+                console.error("Prediction failed:", error);
+                
+                // Fallback Mock Data for UI demonstration purposes if API is not running
+                showToast('API unavailable - Showing sample visualization data', 'error');
+                setTimeout(() => {
+                    const mockData = {
+                        prediction: "Fracture",
+                        confidence: 94.2,
+                        probabilities: {
+                            "Fracture": 94.2,
+                            "Normal": 3.1,
+                            "Osteoporosis": 2.2,
+                            "Bone_Cancer": 0.5
+                        },
+                        // Using the original preview as mock response images
+                        original_base64: imagePreview.src.split(',')[1],
+                        heatmap_base64: imagePreview.src.split(',')[1] // In reality, this would be a real heatmap
+                    };
+                    renderResults(mockData);
+                }, 1500);
+
+            } finally {
+                // UI State: Restore
+                analyzeBtn.disabled = false;
+                btnText.classList.remove('hidden');
+                btnLoading.classList.add('hidden');
+            }
+        });
+
+        // Render Results UI
+        function renderResults(data) {
+            // Update Banner
+            const predClass = data.prediction.replace('_', ' ');
+            primaryDiagnosis.textContent = predClass;
+            
+            const confColor = classConfig[data.prediction]?.color || classConfig['default'].color;
+            primaryDiagnosis.style.color = confColor;
+            
+            // Animate Circle
+            const confVal = parseFloat(data.confidence).toFixed(1);
+            confidenceText.textContent = `${confVal}%`;
+            confidenceCircle.style.stroke = confColor;
+            
+            // Reveal section
+            resultsSection.classList.remove('hidden');
+            // Trigger reflow
+            void resultsSection.offsetWidth;
+            resultsSection.classList.add('animate-slide-up', 'opacity-100');
+
+            setTimeout(() => {
+                confidenceCircle.style.strokeDasharray = `${confVal}, 100`;
+            }, 500);
+
+            // Images
+            resOriginal.src = `data:image/jpeg;base64,${data.original_base64}`;
+            resHeatmap.src = `data:image/jpeg;base64,${data.heatmap_base64}`;
+            
+            // Heatmap filter trick for mock (adds thermal look if it's just the original image)
+            if(data.original_base64 === data.heatmap_base64) {
+                resHeatmap.style.filter = "sepia(100%) hue-rotate(280deg) saturate(400%) contrast(1.2)";
+            } else {
+                resHeatmap.style.filter = "none";
+            }
+
+            // Probabilities Bars
+            probabilitiesContainer.innerHTML = '';
+            
+            // Sort probs descending
+            const sortedProbs = Object.entries(data.probabilities)
+                .sort((a, b) => b[1] - a[1]);
+
+            sortedProbs.forEach(([className, val], index) => {
+                const cleanName = className.replace('_', ' ');
+                const percentage = parseFloat(val).toFixed(1);
+                const bgClass = classConfig[className]?.bgClass || classConfig['default'].bgClass;
+                
+                const barHtml = `
+                    <div class="mb-3 w-full">
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-300">${cleanName}</span>
+                            <span class="text-slate-400">${percentage}%</span>
+                        </div>
+                        <div class="w-full bg-slate-800 rounded-full h-2.5 border border-slate-700/50 overflow-hidden">
+                            <div class="h-2.5 rounded-full ${bgClass} bar-animate relative shadow-[0_0_10px_currentColor]" style="width: 0%;" data-target="${percentage}%"></div>
+                        </div>
+                    </div>
+                `;
+                probabilitiesContainer.insertAdjacentHTML('beforeend', barHtml);
+            });
+
+            // Trigger bar animations with stagger
+            setTimeout(() => {
+                const bars = document.querySelectorAll('.bar-animate');
+                bars.forEach((bar, idx) => {
+                    setTimeout(() => {
+                        bar.style.width = bar.getAttribute('data-target');
+                    }, idx * 100);
+                });
+            }, 300);
+        }
+
+        // Report Generation
+        downloadBtn.addEventListener('click', async () => {
+            if(!currentFile) return;
+            
+            const originalText = downloadBtn.innerHTML;
+            downloadBtn.innerHTML = `<svg class="animate-spin w-3.5 h-3.5 mr-1" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> Generating...`;
+            downloadBtn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', currentFile);
+            if(patientIdInput.value.trim()) {
+                formData.append('patient_id', patientIdInput.value.trim());
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/generate-report`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if(!res.ok) throw new Error('Failed to generate report');
+
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `OrthoAI_Report_${patientIdInput.value || 'Patient'}_${new Date().getTime()}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+                showToast('Report downloaded successfully');
+
+            } catch(e) {
+                console.error(e);
+                showToast('API unavailable for report generation', 'error');
+            } finally {
+                downloadBtn.innerHTML = originalText;
+                downloadBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

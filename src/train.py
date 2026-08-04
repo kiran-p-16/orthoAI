@@ -1,0 +1,207 @@
+import os
+import time
+import json
+import argparse
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from sklearn.metrics import confusion_matrix, classification_report, precision_recall_fscore_support
+
+from src.dataset import get_dataloaders
+from src.model import OrthoAIModel, save_model
+from src import CLASS_NAMES
+
+def train_one_epoch(model, dataloader, criterion, optimizer, device):
+    """
+    Trains the model for one epoch.
+
+    Args:
+        model (nn.Module): The PyTorch model to train.
+        dataloader (DataLoader): DataLoader for training data.
+        criterion (nn.Module): Loss function.
+        optimizer (optim.Optimizer): Optimizer.
+        device (torch.device): Device to use for training.
+
+    Returns:
+        tuple: (avg_loss, accuracy)
+    """
+    model.train()
+    running_loss = 0.0
+    correct = 0
+    total = 0
+
+    for inputs, labels in dataloader:
+        inputs = inputs.to(device)
+        labels = labels.to(device)
+
+        optimizer.zero_grad()
+
+        outputs = model(inputs)
+        loss = criterion(outputs, labels)
+        
+        loss.backward()
+        optimizer.step()
+
+        running_loss += loss.item() * inputs.size(0)
+        _, predicted = torch.max(outputs.data, 1)
+        total += labels.size(0)
+        correct += (predicted == labels).sum().item()
+
+    avg_loss = running_loss / total
+    accuracy = correct / total
+    return avg_loss, accuracy
+
+def validate(model, dataloader, criterion, device):
+    """
+    Validates the model on the validation dataset.
+
+    Args:
+        model (nn.Module): The PyTorch model.
+        dataloader (DataLoader): DataLoader for validation data.
+        criterion (nn.Module): Loss function.
+        device (torch.device): Device to use for validation.
+
+    Returns:
+        tuple: (avg_loss, accuracy)
+    """
+    model.eval()
+    running_loss = 0.0
+    correct = 0
+    total = 0
+
+    with torch.no_grad():
+        for inputs, labels in dataloader:
+            inputs = inputs.to(device)
+            labels = labels.to(device)
+
+            outputs = model(inputs)
+            loss = criterion(outputs, labels)
+
+            running_loss += loss.item() * inputs.size(0)
+            _, predicted = torch.max(outputs.data, 1)
+            total += labels.size(0)
+            correct += (predicted == labels).sum().item()
+
+    avg_loss = running_loss / total
+    accuracy = correct / total
+    return avg_loss, accuracy
+
+def evaluate_model(model, dataloader, device, class_names):
+    """
+    Evaluates the model and computes detailed metrics.
+
+    Args:
+        model (nn.Module): The PyTorch model.
+        dataloader (DataLoader): DataLoader for the dataset to evaluate.
+        device (torch.device): Device to use.
+        class_names (list): List of class name strings.
+
+    Returns:
+        dict: A dictionary containing confusion_matrix, classification_report,
+              per_class_accuracy, precision, recall, and f1 scores.
+    """
+    model.eval()
+    all_labels = []
+    all_preds = []
+
+    with torch.no_grad():
+        for inputs, labels in dataloader:
+            inputs = inputs.to(device)
+            outputs = model(inputs)
+            _, predicted = torch.max(outputs, 1)
+            
+            all_labels.extend(labels.cpu().numpy())
+            all_preds.extend(predicted.cpu().numpy())
+
+    cm = confusion_matrix(all_labels, all_preds)
+    cr = classification_report(all_labels, all_preds, target_names=class_names, output_dict=False)
+    cr_dict = classification_report(all_labels, all_preds, target_names=class_names, output_dict=True)
+    
+    precision, recall, f1, support = precision_recall_fscore_support(all_labels, all_preds)
+    
+    per_class_acc = {}
+    for i, name in enumerate(class_names):
+        # Accuracy for class i is cm[i,i] / sum(cm[i,:])
+        if np.sum(cm[i, :]) > 0:
+            per_class_acc[name] = float(cm[i, i] / np.sum(cm[i, :]))
+        else:
+            per_class_acc[name] = 0.0
+
+    print("Classification Report:")
+    print(cr)
+    
+    results = {
+        'confusion_matrix': cm.tolist(),
+        'classification_report': cr_dict,
+        'per_class_accuracy': per_class_acc,
+        'precision': precision.tolist(),
+        'recall': recall.tolist(),
+        'f1': f1.tolist()
+    }
+    return results
+
+def main():
+    parser = argparse.ArgumentParser(description="Train OrthoAI Model")
+    parser.add_argument('--data_dir', type=str, default='data', help='Directory containing the dataset')
+    parser.add_argument('--epochs', type=int, default=25, help='Number of training epochs')
+    parser.add_argument('--batch_size', type=int, default=32, help='Batch size for training and validation')
+    parser.add_argument('--lr', type=float, default=0.0001, help='Learning rate')
+    parser.add_argument('--output_dir', type=str, default='models', help='Directory to save output models and metrics')
+    parser.add_argument('--num_workers', type=int, default=0, help='Number of dataloader workers')
+    
+    args = parser.parse_args()
+    
+    os.makedirs(args.output_dir, exist_ok=True)
+    
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    print(f"Using device: {device}")
+    
+    print("Loading data...")
+    train_loader, val_loader = get_dataloaders(args.data_dir, args.batch_size, args.num_workers)
+    
+    print("Initializing model...")
+    model = OrthoAIModel(num_classes=len(CLASS_NAMES), pretrained=True)
+    model = model.to(device)
+    
+    criterion = nn.CrossEntropyLoss()
+    optimizer = optim.Adam(model.parameters(), lr=args.lr)
+    
+    best_val_acc = 0.0
+    best_model_path = os.path.join(args.output_dir, 'best_model.pth')
+    
+    print("Starting training...")
+    for epoch in range(args.epochs):
+        start_time = time.time()
+        
+        train_loss, train_acc = train_one_epoch(model, train_loader, criterion, optimizer, device)
+        val_loss, val_acc = validate(model, val_loader, criterion, device)
+        
+        epoch_time = time.time() - start_time
+        
+        print(f"Epoch {epoch+1}/{args.epochs} [{epoch_time:.2f}s] - "
+              f"Train Loss: {train_loss:.4f}, Train Acc: {train_acc:.4f} - "
+              f"Val Loss: {val_loss:.4f}, Val Acc: {val_acc:.4f}")
+        
+        if val_acc > best_val_acc:
+            best_val_acc = val_acc
+            print(f"Saving new best model with validation accuracy: {best_val_acc:.4f}")
+            save_model(model, best_model_path)
+            
+    print("Training complete. Evaluating best model on validation set...")
+    # Load best model for evaluation
+    checkpoint = torch.load(best_model_path, map_location=device, weights_only=True)
+    if isinstance(checkpoint, dict) and 'model_state_dict' in checkpoint:
+        model.load_state_dict(checkpoint['model_state_dict'])
+    else:
+        model.load_state_dict(checkpoint)
+    
+    results = evaluate_model(model, val_loader, device, CLASS_NAMES)
+    
+    metrics_path = os.path.join(args.output_dir, 'evaluation_metrics.json')
+    with open(metrics_path, 'w') as f:
+        json.dump(results, f, indent=4)
+    print(f"Evaluation metrics saved to {metrics_path}")
+
+if __name__ == '__main__':
+    main()
