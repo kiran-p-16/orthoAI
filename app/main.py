@@ -1,12 +1,14 @@
+import os
+os.environ["NO_ALBUMENTATIONS_UPDATE"] = "1"
+
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 from starlette.background import BackgroundTasks
 import base64
 import io
-import os
 import uuid
 import tempfile
 from PIL import Image
@@ -14,7 +16,6 @@ from pathlib import Path
 from typing import Optional
 import torch
 
-# Assuming the src directory is in the python path or correctly structured
 from src.model import OrthoAIModel, load_model
 from src.explainability import GradCAMExplainer
 from src.report_generator import generate_report
@@ -56,14 +57,12 @@ async def lifespan(app: FastAPI):
         
     except Exception as e:
         print(f"Error loading model: {e}")
-        # Depending on requirements, we might want to fail startup here
         app.state.model = None
         app.state.explainer = None
         app.state.device = device
 
     yield
     
-    # Cleanup on shutdown (if necessary)
     app.state.model = None
     app.state.explainer = None
 
@@ -99,6 +98,18 @@ async def health_check():
     }
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    """Favicon endpoint to avoid 404 errors in browser."""
+    return Response(status_code=204)
+
+
+@app.get("/.well-known/appspecific/{filename:path}", include_in_schema=False)
+async def devtools_noise(filename: str):
+    """DevTools endpoint fallback."""
+    return Response(status_code=204)
+
+
 @app.post("/api/predict")
 async def predict(file: UploadFile = File(...)):
     """
@@ -119,13 +130,11 @@ async def predict(file: UploadFile = File(...)):
             temp_path = temp_img.name
 
         try:
-            # Run inference in a threadpool to avoid blocking event loop
             results = await run_in_threadpool(
                 app.state.explainer.generate_heatmap,
                 temp_path
             )
             
-            # Encode images to base64
             orig_b64 = encode_image_to_base64(results['original_image'])
             heatmap_b64 = encode_image_to_base64(results['overlay_image'])
             
@@ -138,7 +147,6 @@ async def predict(file: UploadFile = File(...)):
             }
             
         finally:
-            # Clean up temp file
             if os.path.exists(temp_path):
                 os.remove(temp_path)
                 
@@ -153,6 +161,7 @@ def cleanup_file(path: str):
             os.remove(path)
         except Exception:
             pass
+
 
 @app.post("/api/generate-report")
 async def generate_report_endpoint(
@@ -174,7 +183,6 @@ async def generate_report_endpoint(
     try:
         contents = await file.read()
         
-        # Temp dir for images
         temp_dir = tempfile.mkdtemp()
         orig_path = os.path.join(temp_dir, "original.png")
         heatmap_path = os.path.join(temp_dir, "heatmap.png")
@@ -183,16 +191,13 @@ async def generate_report_endpoint(
         with open(orig_path, "wb") as f:
             f.write(contents)
 
-        # Run model inference
         results = await run_in_threadpool(
             app.state.explainer.generate_heatmap,
             orig_path
         )
         
-        # Save heatmap image
         results['overlay_image'].save(heatmap_path)
         
-        # Generate the PDF
         await run_in_threadpool(
             generate_report,
             patient_id=pid,
@@ -204,13 +209,11 @@ async def generate_report_endpoint(
             output_path=pdf_path
         )
         
-        # Clean up the images immediately
         if os.path.exists(orig_path):
             os.remove(orig_path)
         if os.path.exists(heatmap_path):
             os.remove(heatmap_path)
             
-        # Clean up PDF after it is served
         background_tasks.add_task(cleanup_file, pdf_path)
         
         return FileResponse(

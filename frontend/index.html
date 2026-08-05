@@ -6,81 +6,101 @@
     <title>OrthoAI - AI-Powered Bone Disease Diagnostic System</title>
     <meta name="description" content="Advanced AI medical dashboard for bone disease diagnosis, detecting fractures, osteoporosis, and bone cancer from X-ray images.">
     
+    <!-- Inline Favicon to prevent 404s -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦴</text></svg>">
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS (Loaded with error fallback) -->
+    <script src="https://cdn.tailwindcss.com" onerror="console.warn('Tailwind CDN failed to load; using built-in fallback styles.');"></script>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        medical: {
-                            bg: '#020617', // slate-950
-                            card: 'rgba(15, 23, 42, 0.8)', // slate-900/80
-                            primary: '#22d3ee', // cyan-400
-                            secondary: '#3b82f6', // blue-500
-                        }
-                    },
-                    animation: {
-                        'fade-in': 'fadeIn 0.6s ease-out forwards',
-                        'slide-up': 'slideUp 0.6s ease-out forwards',
-                        'pulse-glow': 'pulseGlow 2s infinite',
-                    },
-                    keyframes: {
-                        fadeIn: {
-                            '0%': { opacity: '0' },
-                            '100%': { opacity: '1' },
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
                         },
-                        slideUp: {
-                            '0%': { opacity: '0', transform: 'translateY(20px)' },
-                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        colors: {
+                            medical: {
+                                bg: '#020617', // slate-950
+                                card: 'rgba(15, 23, 42, 0.8)', // slate-900/80
+                                primary: '#22d3ee', // cyan-400
+                                secondary: '#3b82f6', // blue-500
+                            }
                         },
-                        pulseGlow: {
-                            '0%, 100%': { boxShadow: '0 0 10px rgba(34, 211, 238, 0.2)' },
-                            '50%': { boxShadow: '0 0 20px rgba(34, 211, 238, 0.5)' },
+                        animation: {
+                            'fade-in': 'fadeIn 0.6s ease-out forwards',
+                            'slide-up': 'slideUp 0.6s ease-out forwards',
+                            'pulse-glow': 'pulseGlow 2s infinite',
+                        },
+                        keyframes: {
+                            fadeIn: {
+                                '0%': { opacity: '0' },
+                                '100%': { opacity: '1' },
+                            },
+                            slideUp: {
+                                '0%': { opacity: '0', transform: 'translateY(20px)' },
+                                '100%': { opacity: '1', transform: 'translateY(0)' },
+                            },
+                            pulseGlow: {
+                                '0%, 100%': { boxShadow: '0 0 10px rgba(34, 211, 238, 0.2)' },
+                                '50%': { boxShadow: '0 0 20px rgba(34, 211, 238, 0.5)' },
+                            }
                         }
                     }
                 }
-            }
+            };
         }
     </script>
     
     <style>
+        /* Base typography & variables */
+        :root {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            color-scheme: dark;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            margin: 0;
+            padding: 0;
             background-color: #020617;
             background-image: 
                 radial-gradient(circle at 15% 50%, rgba(34, 211, 238, 0.05), transparent 25%),
                 radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.05), transparent 25%);
             color: #f1f5f9;
             min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
+        /* Glassmorphism card utility */
         .glass-card {
-            background: rgba(15, 23, 42, 0.6);
+            background: rgba(15, 23, 42, 0.65);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
             transition: all 0.3s ease;
         }
         
         .glass-card:hover {
-            box-shadow: 0 0 20px rgba(34, 211, 238, 0.1);
-            border-color: rgba(34, 211, 238, 0.2);
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.12);
+            border-color: rgba(34, 211, 238, 0.25);
         }
 
         .drag-active {
             border-color: #22d3ee !important;
-            background: rgba(34, 211, 238, 0.05);
-            transform: scale(1.02);
+            background: rgba(34, 211, 238, 0.08) !important;
+            transform: scale(1.01);
         }
 
         .bar-animate {
@@ -115,6 +135,48 @@
             font-size: 0.5em;
             text-anchor: middle;
         }
+
+        /* Offline Fallback Styles (Ensures UI works even if CDN is blocked) */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .grid { display: grid; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-center { justify-content: center; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+        .gap-4 { gap: 1rem; }
+        .gap-6 { gap: 1.5rem; }
+        .gap-8 { gap: 2rem; }
+        .w-full { width: 100%; }
+        .h-full { height: 100%; }
+        .max-w-7xl { max-width: 80rem; }
+        .mx-auto { margin-left: auto; margin-right: auto; }
+        .px-4 { padding-left: 1rem; padding-right: 1rem; }
+        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+        .p-6 { padding: 1.5rem; }
+        .rounded-lg { border-radius: 0.5rem; }
+        .rounded-xl { border-radius: 0.75rem; }
+        .rounded-2xl { border-radius: 1rem; }
+        .rounded-full { border-radius: 9999px; }
+        .font-semibold { font-weight: 600; }
+        .font-bold { font-weight: 700; }
+        .text-xs { font-size: 0.75rem; line-height: 1rem; }
+        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+        .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+        .text-slate-400 { color: #94a3b8; }
+        .text-slate-300 { color: #cbd5e1; }
+        .text-cyan-400 { color: #22d3ee; }
+        .text-white { color: #ffffff; }
+        .bg-slate-900 { background-color: #0f172a; }
+        .bg-slate-800 { background-color: #1e293b; }
+        .bg-cyan-500 { background-color: #06b6d4; }
+        .bg-emerald-500 { background-color: #10b981; }
+        .bg-amber-500 { background-color: #f59e0b; }
+        .bg-orange-500 { background-color: #f97316; }
+        .bg-rose-500 { background-color: #f43f5e; }
 
         /* Toast styles */
         #toast-container {
@@ -206,7 +268,7 @@
                     <div class="mt-6 space-y-4">
                         <div>
                             <label for="patient-id" class="block text-xs font-medium text-slate-400 mb-1">Patient ID (Optional)</label>
-                            <input type="text" id="patient-id" placeholder="e.g. PAT-2023-891" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors">
+                            <input type="text" id="patient-id" placeholder="e.g. PAT-2026-891" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors">
                         </div>
                         
                         <button id="analyze-btn" disabled class="w-full relative overflow-hidden bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-cyan-500/25 transition-all disabled:opacity-50 disabled:cursor-not-allowed group">
@@ -306,10 +368,10 @@
 
         // Colors mapping for classes
         const classConfig = {
-            'Normal': { color: '#34d399', bgClass: 'bg-emerald-500' }, // emerald-400
-            'Fracture': { color: '#fbbf24', bgClass: 'bg-amber-500' }, // amber-400
-            'Osteoporosis': { color: '#f97316', bgClass: 'bg-orange-500' }, // orange-500
-            'Bone_Cancer': { color: '#f43f5e', bgClass: 'bg-rose-500' }, // rose-500
+            'Normal': { color: '#34d399', bgClass: 'bg-emerald-500' },
+            'Fracture': { color: '#fbbf24', bgClass: 'bg-amber-500' },
+            'Osteoporosis': { color: '#f97316', bgClass: 'bg-orange-500' },
+            'Bone_Cancer': { color: '#f43f5e', bgClass: 'bg-rose-500' },
             'default': { color: '#3b82f6', bgClass: 'bg-blue-500' }
         };
 
@@ -319,7 +381,6 @@
         const uploadPrompt = document.getElementById('upload-prompt');
         const previewContainer = document.getElementById('preview-container');
         const imagePreview = document.getElementById('image-preview');
-        const fileName = document.getElementById('fileName'); // Fix ID
         const fileNameDisplay = document.getElementById('file-name');
         const removeFileBtn = document.getElementById('remove-file');
         const analyzeBtn = document.getElementById('analyze-btn');
@@ -341,6 +402,7 @@
         // Toast Notification Function
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
+            if(!container) return;
             const toast = document.createElement('div');
             toast.className = `toast toast-${type}`;
             toast.textContent = message;
@@ -369,7 +431,6 @@
         }
         
         checkHealth();
-        // setInterval(checkHealth, 30000); // Check every 30s
 
         // File Drag & Drop Handling
         ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
@@ -431,7 +492,6 @@
                 previewContainer.classList.remove('hidden');
                 analyzeBtn.disabled = false;
                 
-                // Hide results if showing
                 resultsSection.classList.add('hidden');
                 resultsSection.classList.remove('animate-slide-up');
             };
@@ -448,11 +508,10 @@
             imagePreview.src = '';
         });
 
-        // Analyze Analysis Request
+        // Analyze Request
         analyzeBtn.addEventListener('click', async () => {
             if (!currentFile) return;
             
-            // UI State: Loading
             analyzeBtn.disabled = true;
             btnText.classList.add('hidden');
             btnLoading.classList.remove('hidden');
@@ -463,8 +522,6 @@
             formData.append('file', currentFile);
             
             try {
-                // In a real app, point to actual API.
-                // Using mock delay here for UI demonstration if fetch fails due to missing backend
                 const response = await fetch(`${API_BASE}/predict`, {
                     method: 'POST',
                     body: formData
@@ -478,28 +535,9 @@
                 
             } catch (error) {
                 console.error("Prediction failed:", error);
-                
-                // Fallback Mock Data for UI demonstration purposes if API is not running
-                showToast('API unavailable - Showing sample visualization data', 'error');
-                setTimeout(() => {
-                    const mockData = {
-                        prediction: "Fracture",
-                        confidence: 94.2,
-                        probabilities: {
-                            "Fracture": 94.2,
-                            "Normal": 3.1,
-                            "Osteoporosis": 2.2,
-                            "Bone_Cancer": 0.5
-                        },
-                        // Using the original preview as mock response images
-                        original_base64: imagePreview.src.split(',')[1],
-                        heatmap_base64: imagePreview.src.split(',')[1] // In reality, this would be a real heatmap
-                    };
-                    renderResults(mockData);
-                }, 1500);
+                showToast(`Prediction failed: ${error.message}`, 'error');
 
             } finally {
-                // UI State: Restore
                 analyzeBtn.disabled = false;
                 btnText.classList.remove('hidden');
                 btnLoading.classList.add('hidden');
@@ -508,49 +546,40 @@
 
         // Render Results UI
         function renderResults(data) {
-            // Update Banner
             const predClass = data.prediction.replace('_', ' ');
             primaryDiagnosis.textContent = predClass;
             
             const confColor = classConfig[data.prediction]?.color || classConfig['default'].color;
             primaryDiagnosis.style.color = confColor;
             
-            // Animate Circle
-            const confVal = parseFloat(data.confidence).toFixed(1);
+            // Animate Confidence Circle
+            const rawVal = typeof data.confidence === 'number' ? data.confidence : parseFloat(data.confidence);
+            const confVal = (rawVal <= 1.0 ? rawVal * 100 : rawVal).toFixed(1);
             confidenceText.textContent = `${confVal}%`;
             confidenceCircle.style.stroke = confColor;
             
-            // Reveal section
             resultsSection.classList.remove('hidden');
-            // Trigger reflow
             void resultsSection.offsetWidth;
             resultsSection.classList.add('animate-slide-up', 'opacity-100');
 
             setTimeout(() => {
                 confidenceCircle.style.strokeDasharray = `${confVal}, 100`;
-            }, 500);
+            }, 300);
 
             // Images
-            resOriginal.src = `data:image/jpeg;base64,${data.original_base64}`;
-            resHeatmap.src = `data:image/jpeg;base64,${data.heatmap_base64}`;
-            
-            // Heatmap filter trick for mock (adds thermal look if it's just the original image)
-            if(data.original_base64 === data.heatmap_base64) {
-                resHeatmap.style.filter = "sepia(100%) hue-rotate(280deg) saturate(400%) contrast(1.2)";
-            } else {
-                resHeatmap.style.filter = "none";
-            }
+            resOriginal.src = data.original_base64.startsWith('data:') ? data.original_base64 : `data:image/png;base64,${data.original_base64}`;
+            resHeatmap.src = data.heatmap_base64.startsWith('data:') ? data.heatmap_base64 : `data:image/png;base64,${data.heatmap_base64}`;
 
             // Probabilities Bars
             probabilitiesContainer.innerHTML = '';
             
-            // Sort probs descending
             const sortedProbs = Object.entries(data.probabilities)
                 .sort((a, b) => b[1] - a[1]);
 
-            sortedProbs.forEach(([className, val], index) => {
+            sortedProbs.forEach(([className, val]) => {
                 const cleanName = className.replace('_', ' ');
-                const percentage = parseFloat(val).toFixed(1);
+                const rawProb = typeof val === 'number' ? val : parseFloat(val);
+                const percentage = (rawProb <= 1.0 ? rawProb * 100 : rawProb).toFixed(1);
                 const bgClass = classConfig[className]?.bgClass || classConfig['default'].bgClass;
                 
                 const barHtml = `
@@ -567,7 +596,6 @@
                 probabilitiesContainer.insertAdjacentHTML('beforeend', barHtml);
             });
 
-            // Trigger bar animations with stagger
             setTimeout(() => {
                 const bars = document.querySelectorAll('.bar-animate');
                 bars.forEach((bar, idx) => {
@@ -613,7 +641,7 @@
 
             } catch(e) {
                 console.error(e);
-                showToast('API unavailable for report generation', 'error');
+                showToast('Error generating report', 'error');
             } finally {
                 downloadBtn.innerHTML = originalText;
                 downloadBtn.disabled = false;

@@ -1,3 +1,6 @@
+import os
+os.environ["NO_ALBUMENTATIONS_UPDATE"] = "1"
+
 # OrthoAI - Multi-Disease Bone Diagnostic System
 # Core source package
 
