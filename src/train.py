@@ -114,11 +114,11 @@ def evaluate_model(model, dataloader, device, class_names):
             all_labels.extend(labels.cpu().numpy())
             all_preds.extend(predicted.cpu().numpy())
 
-    cm = confusion_matrix(all_labels, all_preds)
-    cr = classification_report(all_labels, all_preds, target_names=class_names, output_dict=False)
-    cr_dict = classification_report(all_labels, all_preds, target_names=class_names, output_dict=True)
+    cm = confusion_matrix(all_labels, all_preds, labels=list(range(len(class_names))))
+    cr = classification_report(all_labels, all_preds, target_names=class_names, labels=list(range(len(class_names))), output_dict=False, zero_division=0)
+    cr_dict = classification_report(all_labels, all_preds, target_names=class_names, labels=list(range(len(class_names))), output_dict=True, zero_division=0)
     
-    precision, recall, f1, support = precision_recall_fscore_support(all_labels, all_preds)
+    precision, recall, f1, support = precision_recall_fscore_support(all_labels, all_preds, labels=list(range(len(class_names))), zero_division=0)
     
     per_class_acc = {}
     for i, name in enumerate(class_names):
@@ -186,15 +186,12 @@ def main():
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             print(f"Saving new best model with validation accuracy: {best_val_acc:.4f}")
-            save_model(model, best_model_path)
+            save_model(model, best_model_path, epoch=epoch + 1, accuracy=best_val_acc)
             
     print("Training complete. Evaluating best model on validation set...")
     # Load best model for evaluation
-    checkpoint = torch.load(best_model_path, map_location=device, weights_only=True)
-    if isinstance(checkpoint, dict) and 'model_state_dict' in checkpoint:
-        model.load_state_dict(checkpoint['model_state_dict'])
-    else:
-        model.load_state_dict(checkpoint)
+    from src.model import load_model
+    model = load_model(best_model_path, device=device, num_classes=len(CLASS_NAMES))
     
     results = evaluate_model(model, val_loader, device, CLASS_NAMES)
     

@@ -62,7 +62,7 @@ class OrthoAIModel(nn.Module):
         """
         return self.backbone.layer4[-1]
 
-def load_model(checkpoint_path: str, device: str = 'cpu', num_classes: int = 4) -> OrthoAIModel:
+def load_model(checkpoint_path: str, device = 'cpu', num_classes: int = 4) -> OrthoAIModel:
     """
     Load a saved model checkpoint.
     
@@ -79,7 +79,7 @@ def load_model(checkpoint_path: str, device: str = 'cpu', num_classes: int = 4) 
     if not os.path.exists(checkpoint_path):
         raise FileNotFoundError(f"Checkpoint not found at {checkpoint_path}")
         
-    checkpoint = torch.load(checkpoint_path, map_location=device)
+    checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     
     if 'model_state_dict' in checkpoint:
         model.load_state_dict(checkpoint['model_state_dict'])

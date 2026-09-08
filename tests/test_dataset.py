@@ -32,5 +32,12 @@ def test_normalization_range():
     dummy_np = np.full((300, 300, 3), 255, dtype=np.uint8)
     transform = get_val_transforms()
     out = transform(image=dummy_np)['image']
-    assert out.max() > 1.0  
-    assert out.min() > 0.0
+    # ImageNet normalization: (pixel/255 - mean) / std
+    # For all-white (255): (1.0 - 0.485) / 0.229 ≈ 2.25 (positive, > 1.0)
+    assert out.max() > 1.0
+    
+    # Test with dark pixels - should produce negative values after normalization
+    dark_np = np.zeros((300, 300, 3), dtype=np.uint8)
+    out_dark = transform(image=dark_np)['image']
+    assert out_dark.min() < 0.0  # (0 - mean) / std is negative
+

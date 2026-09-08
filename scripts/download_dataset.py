@@ -12,7 +12,7 @@ import sys
 import argparse
 import shutil
 import random
-import glob
+import hashlib
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 import numpy as np
@@ -65,19 +65,33 @@ def copy_images_with_split(
     return len(train_imgs), len(val_imgs)
 
 
-def find_class_dirs(base_path: str, keywords: list) -> list:
+def find_class_dirs(base_path: str, keywords: list, exclude_keywords: list = None) -> list:
     """
     Search for directories matching keywords (case-insensitive).
+    Excludes directories matching any of the exclude_keywords.
     Returns list of (directory_path, matched_keyword) tuples.
     """
     matches = []
+    exclude_keywords = exclude_keywords or []
     for root, dirs, _ in os.walk(base_path):
         for d in dirs:
             d_lower = d.lower().replace(' ', '').replace('_', '').replace('-', '')
+            
+            # Check exclusions first (e.g. avoid matching 'not_fractured' as 'fracture')
+            excluded = False
+            for ex in exclude_keywords:
+                ex_lower = ex.lower().replace(' ', '').replace('_', '').replace('-', '')
+                if ex_lower in d_lower:
+                    excluded = True
+                    break
+            if excluded:
+                continue
+
             for keyword in keywords:
                 k_lower = keyword.lower().replace(' ', '').replace('_', '').replace('-', '')
                 if k_lower in d_lower:
                     matches.append((os.path.join(root, d), keyword))
+                    break
     return matches
 
 
@@ -100,21 +114,36 @@ def download_and_organize_kaggle(output_dir: str) -> bool:
         fracture_path = kagglehub.dataset_download('pkdarabi/bone-break-classification-image-dataset')
         print(f"  Downloaded to: {fracture_path}")
         
-        # Look for normal/fracture directories
+        # Look for normal/fracture directories with negative prefix exclusions
         normal_dirs = find_class_dirs(fracture_path, ['normal', 'not_fractured', 'healthy', 'negative'])
-        fracture_dirs = find_class_dirs(fracture_path, ['fracture', 'fractured', 'broken', 'positive'])
+        fracture_dirs = find_class_dirs(
+            fracture_path, 
+            ['fracture', 'fractured', 'broken', 'positive'], 
+            exclude_keywords=['not', 'non', 'un', 'without', 'negative', 'normal']
+        )
         
         # Collect normal images
         normal_images = []
         for dir_path, _ in normal_dirs:
             normal_images.extend(collect_images(dir_path))
+            
+        # Collect fracture images
+        fracture_images = []
+        for dir_path, _ in fracture_dirs:
+            fracture_images.extend(collect_images(dir_path))
         
         if normal_images:
             train_n, val_n = copy_images_with_split(normal_images, output_dir, 'Normal', prefix='frac_')
             print(f"  Normal: {train_n} train, {val_n} val")
             success = True
-        else:
-            # Try to get all images and split manually
+            
+        if fracture_images:
+            train_f, val_f = copy_images_with_split(fracture_images, output_dir, 'Fracture', prefix='frac_')
+            print(f"  Fracture: {train_f} train, {val_f} val")
+            success = True
+            
+        if not normal_images and not fracture_images:
+            # Fallback if specific directory names weren't found
             all_imgs = collect_images(fracture_path)
             if all_imgs:
                 half = len(all_imgs) // 2
@@ -125,16 +154,6 @@ def download_and_organize_kaggle(output_dir: str) -> bool:
                 train_f, val_f = copy_images_with_split(fracture_batch, output_dir, 'Fracture', prefix='frac_')
                 print(f"  Fracture (auto-split): {train_f} train, {val_f} val")
                 success = True
-        
-        # Collect fracture images
-        fracture_images = []
-        for dir_path, _ in fracture_dirs:
-            fracture_images.extend(collect_images(dir_path))
-        
-        if fracture_images:
-            train_f, val_f = copy_images_with_split(fracture_images, output_dir, 'Fracture', prefix='frac_')
-            print(f"  Fracture: {train_f} train, {val_f} val")
-            success = True
             
     except Exception as e:
         print(f"  WARN: Failed to download fracture dataset: {e}")
@@ -216,7 +235,8 @@ def generate_synthetic_dataset(output_dir: str, num_per_class: int = 50) -> None
 
 def _generate_synthetic_xray(class_name: str, seed: int) -> Image.Image:
     """Generate a synthetic X-ray-like image with class-specific patterns."""
-    rng = random.Random(seed + hash(class_name))
+    class_offset = int(hashlib.md5(class_name.encode()).hexdigest(), 16) % 10000
+    rng = random.Random(seed + class_offset)
     size = 224
     
     # Base grayscale background with noise
@@ -322,9 +342,28 @@ def main():
         generate_synthetic_dataset(output_dir, args.num_synthetic)
     else:
         success = download_and_organize_kaggle(output_dir)
+        
+        # Verify that every class has at least 1 image in train and val; fill gaps if needed
+        missing_classes = []
+        for cls in CLASSES:
+            train_dir = os.path.join(output_dir, 'train', cls)
+            if not os.path.exists(train_dir) or len(os.listdir(train_dir)) == 0:
+                missing_classes.append(cls)
+                
         if not success:
-            print("\nKaggle download failed or incomplete. Generating synthetic fallback dataset...")
+            print("\nKaggle download failed. Generating complete synthetic fallback dataset...")
             generate_synthetic_dataset(output_dir, args.num_synthetic)
+        elif missing_classes:
+            print(f"\nSome classes had no data downloaded: {missing_classes}")
+            print(f"Generating synthetic fallback for missing classes ({args.num_synthetic} images each)...")
+            train_count = int(args.num_synthetic * 0.8)
+            for cls in missing_classes:
+                for i in range(args.num_synthetic):
+                    split = 'train' if i < train_count else 'val'
+                    img = _generate_synthetic_xray(cls, i)
+                    path = os.path.join(output_dir, split, cls, f"synth_{cls}_{i:04d}.png")
+                    img.save(path)
+                print(f"  {cls}: {train_count} train, {args.num_synthetic - train_count} val (synthetic)")
     
     print_dataset_summary(output_dir)
     print("\nDataset preparation complete!")

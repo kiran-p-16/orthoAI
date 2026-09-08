@@ -1,25 +1,56 @@
-# Python bytecode & cache
+# Git ignore for OrthoAI project
 __pycache__/
 *.py[cod]
 *$py.class
+
+# Testing
 .pytest_cache/
 .benchmarks/
+.coverage
+htmlcov/
+.cache/
 
-# Environment / IDE
+# Environments
 .env
 .venv
 env/
 venv/
+
+# IDE
 .vscode/
 .idea/
+*.swp
+*.swo
 
-# Large model files & datasets
+# Model files
 models/*.pth
+models/*.pt
+models/*.bin
+models/*.onnx
+models/*.json
+
+# Data directories
 data/
 data_real/
 outputs/
-*.pdf
 
-# Operating system files
+# Generated files
+*.pdf
+*.log
+*.tmp
+
+# OS artifacts
 .DS_Store
 Thumbs.db
+
+# Type checking & linting
+.mypy_cache/
+.ruff_cache/
+
+# Build & distribution
+build/
+dist/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/

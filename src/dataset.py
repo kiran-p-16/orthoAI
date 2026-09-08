@@ -47,7 +47,7 @@ def get_train_transforms() -> A.Compose:
     return A.Compose([
         A.Resize(IMG_SIZE, IMG_SIZE),
         A.HorizontalFlip(p=0.5),
-        A.ShiftScaleRotate(shift_limit=0.05, scale_limit=0.1, rotate_limit=15, p=0.5),
+        A.Affine(translate_percent=(-0.05, 0.05), scale=(0.9, 1.1), rotate=(-15, 15), p=0.5),
         A.RandomBrightnessContrast(p=0.3),
         A.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
         ToTensorV2(),
@@ -70,18 +70,16 @@ class BoneXRayDataset(Dataset):
     """
     Custom Dataset for Bone X-Rays.
     """
-    def __init__(self, root_dir: str, transform: Optional[A.Compose] = None, augment: bool = False):
+    def __init__(self, root_dir: str, transform: Optional[A.Compose] = None):
         """
         Initialize the dataset.
         
         Args:
             root_dir (str): Directory containing subfolders for each class.
             transform (A.Compose, optional): Transforms to apply. Defaults to None.
-            augment (bool): Whether to apply augmentation. Defaults to False.
         """
         self.root_dir = root_dir
         self.transform = transform
-        self.augment = augment
         self.samples: List[Tuple[str, int]] = []
         
         counts = {cls: 0 for cls in CLASS_NAMES}
@@ -123,7 +121,7 @@ class BoneXRayDataset(Dataset):
             image_tensor = augmented['image']
         else:
             # Fallback if no transform is provided
-            image_tensor = torch.from_numpy(image_rgb.transpose(2, 0, 1)).float() / 255.0
+            image_tensor = torch.from_numpy(np.ascontiguousarray(image_rgb.transpose(2, 0, 1))).float() / 255.0
             
         return image_tensor, label
 
@@ -145,8 +143,8 @@ def get_dataloaders(data_dir: str, batch_size: int = 32, num_workers: int = 0) -
     train_transform = get_train_transforms()
     val_transform = get_val_transforms()
     
-    train_dataset = BoneXRayDataset(train_dir, transform=train_transform, augment=True)
-    val_dataset = BoneXRayDataset(val_dir, transform=val_transform, augment=False)
+    train_dataset = BoneXRayDataset(train_dir, transform=train_transform)
+    val_dataset = BoneXRayDataset(val_dir, transform=val_transform)
     
     train_loader = DataLoader(
         train_dataset, 

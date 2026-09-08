@@ -36,7 +36,7 @@ async def lifespan(app: FastAPI):
     Lifespan context manager to load the ML model and explainer at startup.
     """
     device = get_device()
-    model_path = Path('models/best_model.pth')
+    model_path = Path(__file__).resolve().parent.parent / 'models' / 'best_model.pth'
     
     print(f"Loading model on device: {device}...")
     try:
@@ -115,7 +115,7 @@ async def predict(file: UploadFile = File(...)):
     """
     Predicts the condition from an uploaded X-ray image and returns Grad-CAM visual explanations.
     """
-    if not file.content_type.startswith('image/'):
+    if not file.content_type or not file.content_type.startswith('image/'):
         raise HTTPException(status_code=400, detail="File uploaded is not an image")
         
     if app.state.explainer is None:
@@ -163,6 +163,16 @@ def cleanup_file(path: str):
             pass
 
 
+def cleanup_dir(path: str):
+    """Helper to delete a temporary directory after response is sent."""
+    import shutil
+    if os.path.exists(path):
+        try:
+            shutil.rmtree(path, ignore_errors=True)
+        except Exception:
+            pass
+
+
 @app.post("/api/generate-report")
 async def generate_report_endpoint(
     background_tasks: BackgroundTasks,
@@ -172,7 +182,7 @@ async def generate_report_endpoint(
     """
     Generates a full diagnostic PDF report for the uploaded X-ray image.
     """
-    if not file.content_type.startswith('image/'):
+    if not file.content_type or not file.content_type.startswith('image/'):
         raise HTTPException(status_code=400, detail="File uploaded is not an image")
         
     if app.state.explainer is None:
@@ -215,6 +225,7 @@ async def generate_report_endpoint(
             os.remove(heatmap_path)
             
         background_tasks.add_task(cleanup_file, pdf_path)
+        background_tasks.add_task(cleanup_dir, temp_dir)
         
         return FileResponse(
             path=pdf_path, 
@@ -223,6 +234,19 @@ async def generate_report_endpoint(
         )
 
     except Exception as e:
+        # Clean up temp files on error
+        _locals = locals()
+        for varname in ['orig_path', 'heatmap_path', 'pdf_path']:
+            p = _locals.get(varname)
+            if p and os.path.exists(p):
+                try:
+                    os.remove(p)
+                except Exception:
+                    pass
+        td = _locals.get('temp_dir')
+        if td and os.path.exists(td):
+            import shutil
+            shutil.rmtree(td, ignore_errors=True)
         raise HTTPException(status_code=500, detail=f"Error generating report: {str(e)}")
 
 

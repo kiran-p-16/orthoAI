@@ -7,7 +7,6 @@ from PIL import Image
 import albumentations as A
 from albumentations.pytorch import ToTensorV2
 from pytorch_grad_cam import GradCAM
-from pytorch_grad_cam.utils.model_targets import ClassifierOutputTarget
 
 from src import CLASS_NAMES, IMG_SIZE, IMAGENET_MEAN, IMAGENET_STD
 from src.dataset import apply_clahe
@@ -17,7 +16,7 @@ class GradCAMExplainer:
     """
     Grad-CAM Explainer for generating visual explanations of model predictions.
     """
-    def __init__(self, model: OrthoAIModel, device: str = 'cpu'):
+    def __init__(self, model: OrthoAIModel, device = 'cpu'):
         """
         Initializes the GradCAMExplainer.
 
@@ -95,12 +94,15 @@ class GradCAMExplainer:
         
         prob_dict = {CLASS_NAMES[i]: float(probabilities[i]) for i in range(len(CLASS_NAMES))}
 
-        # Create overlay
+        # Create overlay - resize heatmap to match original image dimensions
         original_uint8 = np.uint8(255 * rgb_image_0to1)
+        h_orig, w_orig = original_uint8.shape[:2]
+        
         heatmap_colored = cv2.applyColorMap(np.uint8(255 * grayscale_cam), cv2.COLORMAP_JET)
+        heatmap_colored = cv2.resize(heatmap_colored, (w_orig, h_orig))
         heatmap_rgb = cv2.cvtColor(heatmap_colored, cv2.COLOR_BGR2RGB)
         
-        overlay = np.uint8(0.5 * original_uint8 + 0.5 * heatmap_rgb)
+        overlay = cv2.addWeighted(original_uint8, 0.5, heatmap_rgb, 0.5, 0)
         
         overlay_pil = Image.fromarray(overlay)
         original_pil = Image.fromarray(original_uint8)

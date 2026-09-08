@@ -15,24 +15,39 @@ DARK_GREY = colors.HexColor('#2D3748')
 LIGHT_BG = colors.HexColor('#F7FAFC')
 
 
-def get_risk_level(confidence: float) -> Tuple[str, str]:
+def get_risk_level(confidence: float, prediction: str = '') -> Tuple[str, str]:
     """
-    Returns risk text and hex color based on confidence threshold.
+    Returns risk text and hex color based on confidence and prediction class.
+    For 'Normal' predictions, high confidence means LOW risk.
+    For disease predictions, high confidence means HIGH risk.
 
     Args:
         confidence (float): Probability/confidence value between 0.0 and 1.0.
+        prediction (str): The predicted class name.
 
     Returns:
         tuple[str, str]: (risk_text, color_hex)
     """
-    if confidence >= 0.7:
-        return "HIGH", "#E53E3E"  # Red
-    elif confidence >= 0.4:
-        return "MODERATE", "#DD6B20"  # Orange
-    elif confidence >= 0.1:
-        return "LOW", "#38A169"  # Green
+    is_normal = prediction.lower().replace('_', ' ').strip() in ('normal', '')
+    
+    if is_normal:
+        # For Normal: high confidence = low risk
+        if confidence >= 0.7:
+            return "LOW", "#38A169"  # Green
+        elif confidence >= 0.4:
+            return "MODERATE", "#DD6B20"  # Orange
+        else:
+            return "ELEVATED", "#E53E3E"  # Red - low confidence in Normal is concerning
     else:
-        return "NORMAL", "#3182CE"  # Blue
+        # For disease classes: high confidence = high risk
+        if confidence >= 0.7:
+            return "HIGH", "#E53E3E"  # Red
+        elif confidence >= 0.4:
+            return "MODERATE", "#DD6B20"  # Orange
+        elif confidence >= 0.1:
+            return "LOW", "#38A169"  # Green
+        else:
+            return "MINIMAL", "#3182CE"  # Blue
 
 
 def generate_report(
@@ -156,7 +171,7 @@ def generate_report(
     story.append(Spacer(1, 20))
 
     # 3. Diagnostic Result Banner
-    risk_text, risk_color = get_risk_level(confidence)
+    risk_text, risk_color = get_risk_level(confidence, prediction)
     
     banner_data = [[f"Primary Diagnosis: {prediction.replace('_', ' ').title()}", f"Confidence: {confidence*100:.1f}%"]]
     banner_table = Table(banner_data, colWidths=[4*inch, 3*inch])
@@ -184,11 +199,8 @@ def generate_report(
     try:
         img_width = 2.4 * inch
         
-        orig_img = Image(original_image_path)
-        orig_img._restrictSize(img_width, img_width * 1.5)
-        
-        heat_img = Image(heatmap_image_path)
-        heat_img._restrictSize(img_width, img_width * 1.5)
+        orig_img = Image(original_image_path, width=img_width, height=img_width, kind='proportional')
+        heat_img = Image(heatmap_image_path, width=img_width, height=img_width, kind='proportional')
         
         img_data = [
             [orig_img, heat_img],
@@ -215,7 +227,7 @@ def generate_report(
     prob_data = [["Condition", "Confidence %", "Risk Level"]]
     
     for cls_name, prob in sorted(probabilities.items(), key=lambda x: x[1], reverse=True):
-        risk_lvl, risk_hex = get_risk_level(prob)
+        risk_lvl, risk_hex = get_risk_level(prob, cls_name)
         prob_data.append([
             cls_name.replace('_', ' ').title(),
             f"{prob*100:.1f}%",
@@ -238,8 +250,11 @@ def generate_report(
     ]
     
     # Apply dynamic colors to the Risk Level column
-    for row_idx, row_data in enumerate(prob_data[1:], start=1):
-        _, hex_col = get_risk_level(float(row_data[1].strip('%')) / 100)
+    for row_idx in range(1, len(prob_data)):
+        risk_text_val = prob_data[row_idx][2]
+        # Map risk text to colors
+        risk_color_map = {'HIGH': '#E53E3E', 'MODERATE': '#DD6B20', 'LOW': '#38A169', 'MINIMAL': '#3182CE', 'ELEVATED': '#E53E3E'}
+        hex_col = risk_color_map.get(risk_text_val, '#3182CE')
         table_styles.append(('TEXTCOLOR', (2, row_idx), (2, row_idx), colors.HexColor(hex_col)))
         table_styles.append(('FONTNAME', (2, row_idx), (2, row_idx), 'Helvetica-Bold'))
 
