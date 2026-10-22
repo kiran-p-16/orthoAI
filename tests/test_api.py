@@ -44,6 +44,10 @@ def test_predict_endpoint(client, dummy_image_bytes):
     assert "probabilities" in json_data
     assert "heatmap_base64" in json_data
     assert "original_base64" in json_data
+    assert "clinical_insights" in json_data
+    assert "observations" in json_data["clinical_insights"]
+    assert "next_steps" in json_data["clinical_insights"]
+    assert "doctor_questions" in json_data["clinical_insights"]
 
 def test_predict_with_large_image(client, large_dummy_image_bytes):
     """Test prediction with non-224x224 image to verify heatmap resize fix."""

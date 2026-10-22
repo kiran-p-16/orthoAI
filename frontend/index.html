@@ -62,36 +62,36 @@
             margin: 0; padding: 0;
             background-color: #020617;
             background-image: 
-                radial-gradient(circle at 12% 20%, rgba(34, 211, 238, 0.05), transparent 28%),
-                radial-gradient(circle at 88% 15%, rgba(59, 130, 246, 0.05), transparent 28%),
-                radial-gradient(circle at 50% 85%, rgba(139, 92, 246, 0.04), transparent 35%);
+                radial-gradient(circle at 10% 20%, rgba(34, 211, 238, 0.06), transparent 30%),
+                radial-gradient(circle at 90% 15%, rgba(59, 130, 246, 0.06), transparent 30%),
+                radial-gradient(circle at 50% 80%, rgba(139, 92, 246, 0.04), transparent 40%);
             color: #f1f5f9;
             min-height: 100vh;
             display: flex; flex-direction: column;
         }
 
         .glass-card {
-            background: rgba(15, 23, 42, 0.7);
+            background: rgba(15, 23, 42, 0.75);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .glass-card:hover {
-            border-color: rgba(34, 211, 238, 0.18);
-            box-shadow: 0 0 28px rgba(34, 211, 238, 0.08);
+            border-color: rgba(34, 211, 238, 0.22);
+            box-shadow: 0 0 32px rgba(34, 211, 238, 0.09);
         }
 
         .drag-active {
             border-color: #22d3ee !important;
-            background: rgba(34, 211, 238, 0.08) !important;
+            background: rgba(34, 211, 238, 0.1) !important;
             transform: scale(1.01);
         }
 
         .bar-animate {
             width: 0%;
-            transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: width 0.85s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         /* Circular Chart */
@@ -153,7 +153,7 @@
             box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
         }
         .chat-bubble-bot {
-            background: rgba(30, 41, 59, 0.8);
+            background: rgba(30, 41, 59, 0.85);
             border: 1px solid rgba(255, 255, 255, 0.08);
             color: #e2e8f0; border-radius: 14px 14px 14px 2px;
             padding: 12px 16px; font-size: 0.84rem; max-width: 88%; align-self: flex-start;
@@ -180,6 +180,11 @@
             transform: translateY(-1px);
         }
 
+        /* PACS Radiograph Filter Styles */
+        .pacs-inverted {
+            filter: invert(1) hue-rotate(180deg) !important;
+        }
+
         /* Toast */
         #toast-container { position: fixed; bottom: 24px; left: 24px; z-index: 60; display: flex; flex-direction: column; gap: 8px; }
         .toast {
@@ -204,6 +209,10 @@
         .img-tab:not(.active) { color: #64748b; }
         .img-tab:not(.active):hover { color: #94a3b8; }
 
+        /* Feedback tabs */
+        .feedback-tab { cursor: pointer; transition: all 0.2s; }
+        .feedback-tab.active { background: rgba(34, 211, 238, 0.15); color: #22d3ee; border-bottom: 2px solid #22d3ee; }
+
         kbd { background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(71, 85, 105, 0.5); border-radius: 4px; padding: 1px 5px; font-size: 0.65rem; font-family: monospace; color: #64748b; }
     </style>
 </head>
@@ -219,21 +228,27 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-lg font-black bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-teal-300 to-blue-400 tracking-tight leading-tight">OrthoAI</h1>
-                        <span class="text-[10px] bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">v2.0 Pro</span>
+                        <span class="text-[10px] bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">v2.1 Clinical</span>
                     </div>
                     <p class="text-[10px] text-slate-400 font-medium hidden sm:block tracking-wide uppercase">Multi-Disease Bone Diagnostic & Explainable AI System</p>
                 </div>
             </div>
             
-            <div class="flex items-center gap-3">
-                <!-- OrthoBot Guide Trigger -->
-                <button id="header-guide-btn" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 text-cyan-300 text-xs font-semibold shadow-sm transition-all hover:border-cyan-400/60">
+            <div class="flex items-center gap-2.5">
+                <!-- Interactive Tour / Guide Me Button -->
+                <button id="guide-tour-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 text-slate-300 text-xs font-semibold transition-all">
+                    <span>📖</span>
+                    <span>Guide Me</span>
+                </button>
+
+                <!-- OrthoBot AI Guide Trigger -->
+                <button id="header-guide-btn" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-500/35 text-cyan-300 text-xs font-semibold shadow-sm transition-all hover:border-cyan-400/70">
                     <span class="relative flex h-2 w-2">
                         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
                         <span class="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
                     </span>
-                    <span class="text-sm">💬</span>
-                    <span>OrthoBot AI Guide</span>
+                    <span class="text-sm">🩺</span>
+                    <span>OrthoBot Assistant</span>
                 </button>
 
                 <!-- Health Status -->
@@ -251,24 +266,24 @@
         <!-- Workflow Stepper Guide -->
         <section class="mb-6 overflow-x-auto pb-1">
             <div class="flex items-center justify-between min-w-[620px] bg-slate-900/40 border border-slate-800/80 rounded-2xl p-2.5 backdrop-blur-md">
-                <div id="step-1" class="step-pill step-active">
+                <div id="step-1" class="step-pill step-active cursor-pointer" onclick="openStepDetails(1)">
                     <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xs font-bold">1</span>
-                    <span>Upload X-Ray</span>
+                    <span>Upload Radiograph</span>
                 </div>
                 <div class="h-0.5 flex-1 bg-slate-800 mx-2"></div>
-                <div id="step-2" class="step-pill step-inactive">
+                <div id="step-2" class="step-pill step-inactive cursor-pointer" onclick="openStepDetails(2)">
                     <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold">2</span>
                     <span>AI Deep Inference</span>
                 </div>
                 <div class="h-0.5 flex-1 bg-slate-800 mx-2"></div>
-                <div id="step-3" class="step-pill step-inactive">
+                <div id="step-3" class="step-pill step-inactive cursor-pointer" onclick="openStepDetails(3)">
                     <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold">3</span>
                     <span>Grad-CAM Visual Evidence</span>
                 </div>
                 <div class="h-0.5 flex-1 bg-slate-800 mx-2"></div>
-                <div id="step-4" class="step-pill step-inactive">
+                <div id="step-4" class="step-pill step-inactive cursor-pointer" onclick="openStepDetails(4)">
                     <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold">4</span>
-                    <span>Clinical Guide & Report</span>
+                    <span>Clinical Insights & Action</span>
                 </div>
             </div>
         </section>
@@ -285,7 +300,7 @@
                             <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                             Upload Radiograph
                         </h2>
-                        <span class="text-[10px] text-cyan-400 font-semibold bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/40">4 Classes</span>
+                        <span class="text-[10px] text-cyan-400 font-semibold bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/40">4 Classes Balanced</span>
                     </div>
                     
                     <div id="drop-zone" class="border-2 border-dashed border-slate-700/70 rounded-xl p-6 text-center cursor-pointer transition-all duration-200 hover:border-cyan-500/50 hover:bg-slate-800/30 group">
@@ -314,7 +329,7 @@
 
                     <div class="mt-4 space-y-3">
                         <div>
-                            <label for="patient-id" class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">Patient ID <span class="text-slate-500 normal-case">(Optional)</span></label>
+                            <label for="patient-id" class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">Patient Identifier <span class="text-slate-500 normal-case">(Optional)</span></label>
                             <input type="text" id="patient-id" placeholder="e.g. PAT-2026-001" class="w-full bg-slate-900/60 border border-slate-700/60 rounded-lg px-3.5 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500/80 focus:ring-1 focus:ring-cyan-500/40 transition-all">
                         </div>
                         
@@ -387,28 +402,61 @@
                     </div>
                 </article>
 
-                <!-- Proactive OrthoBot Clinical Guidance Banner -->
-                <div class="glass-card rounded-2xl p-4 bg-gradient-to-r from-cyan-950/30 via-slate-900/40 to-blue-950/30 border border-cyan-500/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg flex-shrink-0">
-                            🩺
+                <!-- ================= IN-PAGE 3-TAB CLINICAL INSIGHTS & ACTION PLAN ================= -->
+                <article class="glass-card rounded-2xl p-6 border border-cyan-500/25">
+                    <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-base">🩺</span>
+                            <div>
+                                <h3 class="text-xs font-bold text-white uppercase tracking-wider">Clinical Insights & Action Plan</h3>
+                                <p class="text-[10px] text-slate-400">Structured recommendations & physician consultation protocol</p>
+                            </div>
                         </div>
-                        <div>
-                            <h4 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">OrthoBot Clinical Guidance Ready</h4>
-                            <p class="text-xs text-slate-400 mt-0.5">Triage protocols, specific anatomical notes, and consultation questions are prepared.</p>
-                        </div>
+                        <!-- Speech Synthesis / Read Aloud -->
+                        <button id="tts-btn" class="px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 text-cyan-300 text-xs font-semibold flex items-center gap-1.5 transition-all border border-slate-700/60 shadow-sm">
+                            <span id="tts-icon">🔊</span>
+                            <span id="tts-label">Read Aloud</span>
+                        </button>
                     </div>
-                    <button id="open-guidance-btn" class="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-bold text-xs transition-all flex items-center gap-1.5 whitespace-nowrap shadow-sm">
-                        <span>Review Clinical Feedback</span>
-                        <span>→</span>
-                    </button>
-                </div>
+                    
+                    <!-- 3-Tabs Header -->
+                    <div class="flex bg-slate-900/90 rounded-xl p-1 border border-slate-800 mb-4">
+                        <button class="feedback-tab active flex-1 py-2 px-3 rounded-lg text-xs font-bold text-cyan-400 bg-cyan-500/15" data-tab="observations">
+                            🔎 Clinical Observations
+                        </button>
+                        <button class="feedback-tab flex-1 py-2 px-3 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200" data-tab="next-steps">
+                            📋 Triage & Next Steps
+                        </button>
+                        <button class="feedback-tab flex-1 py-2 px-3 rounded-lg text-xs font-bold text-slate-400 hover:text-slate-200" data-tab="doctor-questions">
+                            ❓ Doctor Questions
+                        </button>
+                    </div>
 
-                <!-- Visual Evidence (Grad-CAM & Original) -->
+                    <!-- Tab Contents -->
+                    <div id="tab-content-observations" class="space-y-2 text-xs text-slate-300 leading-relaxed">
+                        <!-- Populated via JS -->
+                    </div>
+                    <div id="tab-content-next-steps" class="hidden space-y-2 text-xs text-slate-300 leading-relaxed">
+                        <!-- Populated via JS -->
+                    </div>
+                    <div id="tab-content-doctor-questions" class="hidden space-y-2 text-xs text-slate-300 leading-relaxed">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                        <span class="text-[10px] text-slate-500">Need tailored interactive guidance on this scan?</span>
+                        <button id="discuss-bot-btn" class="text-xs font-bold text-cyan-400 hover:text-cyan-300 flex items-center gap-1">
+                            <span>Discuss in OrthoBot Chat</span>
+                            <span>→</span>
+                        </button>
+                    </div>
+                </article>
+
+                <!-- Visual Evidence (Grad-CAM & Original with PACS Controls) -->
                 <article class="glass-card rounded-2xl p-5">
-                    <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
                         <div>
-                            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Grad-CAM Explainability Map</h3>
+                            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Visual Evidence & Attention Heatmap</h3>
                             <p class="text-[10px] text-slate-500 mt-0.5">ResNet50 Layer-4 activation map indicating focal attention</p>
                         </div>
                         <div class="flex bg-slate-800/80 rounded-lg p-0.5 border border-slate-700/40">
@@ -417,18 +465,40 @@
                             <button class="img-tab" data-view="heatmap">Heatmap</button>
                         </div>
                     </div>
+
+                    <!-- PACS Radiological Controls Bar -->
+                    <div class="flex items-center justify-between bg-slate-900/70 p-2.5 rounded-xl border border-slate-800/80 mb-3.5 flex-wrap gap-2.5 text-xs">
+                        <div class="flex items-center gap-2">
+                            <button id="pacs-invert-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold flex items-center gap-1 border border-slate-700 transition-colors">
+                                <span>🌗</span> Invert Contrast
+                            </button>
+                            <button id="pacs-reset-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 text-[11px] border border-slate-700 transition-colors">
+                                Reset View
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-4 text-[11px] text-slate-400">
+                            <label class="flex items-center gap-1.5">
+                                <span>Brightness:</span>
+                                <input id="slider-brightness" type="range" min="50" max="150" value="100" class="w-16 accent-cyan-400">
+                            </label>
+                            <label class="flex items-center gap-1.5">
+                                <span>Contrast:</span>
+                                <input id="slider-contrast" type="range" min="50" max="200" value="100" class="w-16 accent-cyan-400">
+                            </label>
+                        </div>
+                    </div>
                     
                     <div id="img-view-sidebyside" class="grid grid-cols-2 gap-3.5">
                         <div class="flex flex-col gap-1.5">
                             <span class="text-[10px] font-bold text-slate-400 text-center uppercase tracking-wider">Original Radiograph</span>
                             <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800 aspect-square flex items-center justify-center overflow-hidden">
-                                <img id="res-original" src="" alt="Original" class="max-w-full max-h-full object-contain rounded-lg shadow-inner">
+                                <img id="res-original" src="" alt="Original" class="max-w-full max-h-full object-contain rounded-lg shadow-inner transition-all">
                             </div>
                         </div>
                         <div class="flex flex-col gap-1.5">
                             <span class="text-[10px] font-bold text-slate-400 text-center uppercase tracking-wider">Grad-CAM Attention Overlay</span>
                             <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800 aspect-square flex items-center justify-center overflow-hidden relative">
-                                <img id="res-heatmap" src="" alt="Heatmap" class="max-w-full max-h-full object-contain rounded-lg shadow-inner">
+                                <img id="res-heatmap" src="" alt="Heatmap" class="max-w-full max-h-full object-contain rounded-lg shadow-inner transition-all">
                                 <div class="absolute bottom-3 right-3 flex flex-col gap-1 bg-slate-950/85 p-2 rounded-lg text-[8px] font-mono border border-slate-700/60 backdrop-blur-sm">
                                     <div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded bg-red-500 shadow-sm shadow-red-500/50"></div>High Activation</div>
                                     <div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded bg-yellow-400 shadow-sm shadow-yellow-400/50"></div>Moderate Zone</div>
@@ -460,22 +530,27 @@
                     </article>
 
                     <!-- Actions Panel -->
-                    <article class="glass-card rounded-2xl p-5 flex flex-col gap-3">
-                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Clinical Actions</h3>
+                    <article class="glass-card rounded-2xl p-5 flex flex-col gap-2.5">
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Archival & Actions</h3>
                         
                         <button id="download-btn" class="w-full flex items-center justify-center gap-2 bg-slate-800/80 hover:bg-slate-700/80 text-cyan-400 px-4 py-2.5 rounded-xl border border-slate-700/50 transition-all text-xs font-bold hover:border-cyan-500/40 shadow-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
                             Export Official PDF Report
                         </button>
+
+                        <button id="download-json-btn" class="w-full flex items-center justify-center gap-2 bg-slate-800/50 hover:bg-slate-700/50 text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700/40 transition-all text-xs font-semibold">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Download JSON Summary
+                        </button>
                         
-                        <button id="new-analysis-btn" class="w-full flex items-center justify-center gap-2 bg-slate-800/50 hover:bg-slate-700/50 text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700/40 transition-all text-xs font-semibold">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        <button id="new-analysis-btn" class="w-full flex items-center justify-center gap-2 bg-slate-800/30 hover:bg-slate-700/30 text-slate-400 hover:text-slate-200 px-4 py-2 rounded-xl border border-slate-800 transition-all text-xs font-medium">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                             New Analysis
                         </button>
 
-                        <div class="mt-auto pt-3 border-t border-slate-800">
-                            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Actionable Note</h4>
-                            <p id="clinical-note" class="text-[11px] text-slate-400 leading-relaxed"></p>
+                        <div class="mt-auto pt-2 border-t border-slate-800/80">
+                            <h4 class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Status Note</h4>
+                            <p id="clinical-note" class="text-[10px] text-slate-500 leading-relaxed"></p>
                         </div>
                     </article>
                 </div>
@@ -513,8 +588,27 @@
         </p>
     </footer>
 
+    <!-- ================= INTERACTIVE GUIDED TOUR MODAL ================= -->
+    <div id="guided-tour-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div class="glass-card rounded-3xl max-w-lg w-full p-6 border border-cyan-500/30 shadow-2xl relative">
+            <button id="close-tour-btn" class="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors">
+                ✕
+            </button>
+            <div id="tour-content">
+                <!-- Dynamically populated step content -->
+            </div>
+            <div class="flex items-center justify-between mt-6 pt-4 border-t border-slate-800">
+                <button id="tour-prev-btn" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Previous</button>
+                <div id="tour-dots" class="flex items-center gap-1.5">
+                    <!-- Dots injected via JS -->
+                </div>
+                <button id="tour-next-btn" class="px-4 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-xs font-bold text-slate-950">Next Step</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= ORTHOBOT AI CLINICAL GUIDE DRAWER ================= -->
-    <div id="orthobot-drawer" class="drawer-closed fixed bottom-5 right-5 z-50 w-full sm:w-[440px] max-h-[85vh] h-[640px] flex flex-col rounded-3xl glass-card border border-cyan-500/30 shadow-2xl shadow-cyan-950/60 overflow-hidden bg-slate-900/95">
+    <div id="orthobot-drawer" class="drawer-closed fixed bottom-5 right-5 z-50 w-full sm:w-[440px] max-h-[85vh] h-[640px] flex flex-col rounded-3xl glass-card border border-cyan-500/35 shadow-2xl shadow-cyan-950/70 overflow-hidden bg-slate-900/95">
         
         <!-- Chat Header -->
         <div class="px-5 py-4 bg-gradient-to-r from-slate-900 via-slate-800/90 to-cyan-950/40 border-b border-slate-700/60 flex items-center justify-between">
@@ -591,6 +685,9 @@
         let currentFile = null;
         let isHealthy = false;
         let lastResult = null;
+        let isSpeaking = false;
+        let pacsInverted = false;
+        let currentTourStep = 1;
 
         const classConfig = {
             'Normal':       { color: '#34d399', bgClass: 'bg-emerald-500', icon: '✓', desc: 'No significant pathological findings detected. Cortical outlines and bone density are within normal limits.', note: 'While the AI assessment indicates normal bone structure, clinical correlation is advised if localized pain or swelling persists.' },
@@ -599,6 +696,37 @@
             'Bone_Cancer':  { color: '#f43f5e', bgClass: 'bg-rose-500', icon: '⚠', desc: 'Suspicious focal lesion or aggressive bone destruction detected. Findings concern for neoplasm.', note: 'Expedited referral to an Orthopedic Oncology center is urged for advanced MRI staging and structured biopsy.' },
             'default':      { color: '#3b82f6', bgClass: 'bg-blue-500', icon: '?', desc: 'Analysis completed.', note: 'Review results with a certified radiologist.' }
         };
+
+        const tourSteps = [
+            {
+                step: 1,
+                title: "1. Select & Upload Radiograph",
+                badge: "Standard Protocol",
+                desc: "Upload a standard frontal (AP) or lateral medical bone X-ray. Supported formats include DICOM-exported PNG, JPEG, and BMP. For best results, ensure the scan is not a photograph of a computer screen with heavy glare.",
+                icon: "📤"
+            },
+            {
+                step: 2,
+                title: "2. Deep Learning Inference",
+                badge: "ResNet50 Backbone",
+                desc: "OrthoAI's neural network examines cortical outlines, trabecular density, and focal lesions across 4 clinical categories (Normal, Fracture, Osteoporosis, Bone Cancer) using balanced multi-class weighting.",
+                icon: "🧠"
+            },
+            {
+                step: 3,
+                title: "3. Grad-CAM Attention Map",
+                badge: "Explainable AI",
+                desc: "Review the color-coded focal evidence. Red and orange regions indicate the exact anatomical features that guided the network's diagnostic decision, providing transparent validation for clinical review.",
+                icon: "🎯"
+            },
+            {
+                step: 4,
+                title: "4. Clinical Insights & Report",
+                badge: "Clinical Action",
+                desc: "Examine tailored clinical observations, recommended next steps (DEXA scan, splinting, MRI), and questions to ask your doctor. Export an archival PDF report or ask OrthoBot for follow-up details.",
+                icon: "📋"
+            }
+        ];
 
         // ========== DOM Elements ==========
         const dropZone = document.getElementById('drop-zone');
@@ -626,19 +754,32 @@
         const resHeatmap = document.getElementById('res-heatmap');
         const probabilitiesContainer = document.getElementById('probabilities-container');
         const downloadBtn = document.getElementById('download-btn');
+        const downloadJsonBtn = document.getElementById('download-json-btn');
         const newAnalysisBtn = document.getElementById('new-analysis-btn');
         const clinicalNote = document.getElementById('clinical-note');
         
         const nonXrayAlert = document.getElementById('non-xray-alert');
         const nonXrayText = document.getElementById('non-xray-text');
         const askNonXrayBtn = document.getElementById('ask-non-xray-btn');
-        const openGuidanceBtn = document.getElementById('open-guidance-btn');
 
         // Stepper
         const step1 = document.getElementById('step-1');
         const step2 = document.getElementById('step-2');
         const step3 = document.getElementById('step-3');
         const step4 = document.getElementById('step-4');
+
+        // PACS Controls
+        const pacsInvertBtn = document.getElementById('pacs-invert-btn');
+        const pacsResetBtn = document.getElementById('pacs-reset-btn');
+        const sliderBrightness = document.getElementById('slider-brightness');
+        const sliderContrast = document.getElementById('slider-contrast');
+
+        // Clinical Feedback Tab Elements
+        const tabContentObservations = document.getElementById('tab-content-observations');
+        const tabContentNextSteps = document.getElementById('tab-content-next-steps');
+        const tabContentDoctorQuestions = document.getElementById('tab-content-doctor-questions');
+        const discussBotBtn = document.getElementById('discuss-bot-btn');
+        const ttsBtn = document.getElementById('tts-btn');
 
         // Chatbot Elements
         const orthobotDrawer = document.getElementById('orthobot-drawer');
@@ -650,6 +791,15 @@
         const chatSendBtn = document.getElementById('chat-send-btn');
         const chatContextPill = document.getElementById('chat-context-pill');
         const unreadDot = document.getElementById('unread-dot');
+
+        // Guided Tour Elements
+        const guideTourBtn = document.getElementById('guide-tour-btn');
+        const guidedTourModal = document.getElementById('guided-tour-modal');
+        const closeTourBtn = document.getElementById('close-tour-btn');
+        const tourContent = document.getElementById('tour-content');
+        const tourPrevBtn = document.getElementById('tour-prev-btn');
+        const tourNextBtn = document.getElementById('tour-next-btn');
+        const tourDots = document.getElementById('tour-dots');
 
         // ========== Toast Function ==========
         function showToast(message, type = 'success') {
@@ -735,6 +885,7 @@
             step3.className = 'step-pill step-inactive';
             step4.className = 'step-pill step-inactive';
             chatContextPill.textContent = 'Awaiting X-Ray Upload';
+            resetPacsControls();
         }
 
         // ========== Keyboard Shortcut ==========
@@ -849,6 +1000,9 @@
             if (origFull) origFull.src = origSrc;
             if (heatFull) heatFull.src = heatSrc;
 
+            // Render Clinical Insights & Action Plan Tabs
+            renderClinicalInsights(data.clinical_insights);
+
             // Probability bars
             probabilitiesContainer.innerHTML = '';
             const sortedProbs = Object.entries(data.probabilities).sort((a, b) => b[1] - a[1]);
@@ -889,6 +1043,141 @@
             chatContextPill.textContent = `${cleanName} (${confVal}%)`;
             unreadDot.classList.remove('hidden');
         }
+
+        // ========== Render Clinical Insights 3-Tabs ==========
+        function renderClinicalInsights(insights) {
+            if (!insights) return;
+
+            // Observations Tab
+            tabContentObservations.innerHTML = insights.observations.map(item => `
+                <div class="flex items-start gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+                    <span class="text-cyan-400 mt-0.5">•</span>
+                    <div>${formatInlineMarkdown(item)}</div>
+                </div>
+            `).join('');
+
+            // Next Steps Tab
+            tabContentNextSteps.innerHTML = insights.next_steps.map(item => `
+                <div class="flex items-start gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+                    <span class="text-emerald-400 mt-0.5">✓</span>
+                    <div>${formatInlineMarkdown(item)}</div>
+                </div>
+            `).join('');
+
+            // Doctor Questions Tab
+            tabContentDoctorQuestions.innerHTML = insights.doctor_questions.map((q, idx) => `
+                <div class="flex items-start gap-2.5 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
+                    <span class="w-5 h-5 rounded-full bg-slate-800 text-cyan-300 flex items-center justify-center text-[10px] font-bold flex-shrink-0">${idx+1}</span>
+                    <p class="text-xs text-slate-200">${q}</p>
+                </div>
+            `).join('');
+        }
+
+        function formatInlineMarkdown(text) {
+            return text
+                .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em class="text-cyan-300">$1</em>');
+        }
+
+        // Feedback tab switcher
+        document.querySelectorAll('.feedback-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.feedback-tab').forEach(t => {
+                    t.classList.remove('active', 'text-cyan-400', 'bg-cyan-500/15');
+                    t.classList.add('text-slate-400');
+                });
+                tab.classList.add('active', 'text-cyan-400', 'bg-cyan-500/15');
+                tab.classList.remove('text-slate-400');
+
+                const targetTab = tab.dataset.tab;
+                tabContentObservations.classList.toggle('hidden', targetTab !== 'observations');
+                tabContentNextSteps.classList.toggle('hidden', targetTab !== 'next-steps');
+                tabContentDoctorQuestions.classList.toggle('hidden', targetTab !== 'doctor-questions');
+            });
+        });
+
+        // ========== PACS Radiograph Image Controls ==========
+        function applyPacsFilters() {
+            const b = sliderBrightness.value;
+            const c = sliderContrast.value;
+            const filterStr = `brightness(${b}%) contrast(${c}%)`;
+
+            [resOriginal, resHeatmap, document.getElementById('res-original-full'), document.getElementById('res-heatmap-full')].forEach(img => {
+                if (img) {
+                    img.style.filter = filterStr;
+                    img.classList.toggle('pacs-inverted', pacsInverted);
+                }
+            });
+        }
+
+        pacsInvertBtn.addEventListener('click', () => {
+            pacsInverted = !pacsInverted;
+            pacsInvertBtn.classList.toggle('bg-cyan-500/20', pacsInverted);
+            pacsInvertBtn.classList.toggle('text-cyan-300', pacsInverted);
+            applyPacsFilters();
+        });
+
+        sliderBrightness.addEventListener('input', applyPacsFilters);
+        sliderContrast.addEventListener('input', applyPacsFilters);
+
+        pacsResetBtn.addEventListener('click', resetPacsControls);
+
+        function resetPacsControls() {
+            pacsInverted = false;
+            sliderBrightness.value = 100;
+            sliderContrast.value = 100;
+            pacsInvertBtn.classList.remove('bg-cyan-500/20', 'text-cyan-300');
+            applyPacsFilters();
+        }
+
+        // ========== Speech Synthesis (Text to Speech) ==========
+        ttsBtn.addEventListener('click', () => {
+            if (!('speechSynthesis' in window)) {
+                showToast('Speech synthesis not supported on this browser', 'info');
+                return;
+            }
+
+            if (isSpeaking) {
+                window.speechSynthesis.cancel();
+                isSpeaking = false;
+                document.getElementById('tts-label').textContent = 'Read Aloud';
+                document.getElementById('tts-icon').textContent = '🔊';
+                return;
+            }
+
+            if (!lastResult) {
+                showToast('No active findings to read', 'info');
+                return;
+            }
+
+            const cleanName = lastResult.prediction.replace('_', ' ');
+            const conf = (lastResult.confidence <= 1.0 ? lastResult.confidence * 100 : lastResult.confidence).toFixed(1);
+            const insights = lastResult.clinical_insights;
+            
+            let textToRead = `OrthoAI Diagnostic Finding: ${cleanName} with ${conf} percent confidence. `;
+            if (insights) {
+                textToRead += insights.summary + ". ";
+                textToRead += "Key next steps include: " + insights.next_steps.slice(0, 2).join(". ") + ".";
+            }
+
+            const utterance = new SpeechSynthesisUtterance(textToRead);
+            utterance.rate = 1.0;
+            utterance.pitch = 1.0;
+
+            utterance.onstart = () => {
+                isSpeaking = true;
+                document.getElementById('tts-label').textContent = 'Stop';
+                document.getElementById('tts-icon').textContent = '⏹';
+            };
+
+            utterance.onend = () => {
+                isSpeaking = false;
+                document.getElementById('tts-label').textContent = 'Read Aloud';
+                document.getElementById('tts-icon').textContent = '🔊';
+            };
+
+            window.speechSynthesis.speak(utterance);
+        });
 
         // ========== Image Tabs ==========
         document.querySelectorAll('.img-tab').forEach(tab => {
@@ -964,7 +1253,7 @@
             showToast('History cleared', 'info');
         });
 
-        // ========== Report Download ==========
+        // ========== Report Download (PDF & JSON) ==========
         downloadBtn.addEventListener('click', async () => {
             if (!currentFile) return;
             const origHTML = downloadBtn.innerHTML;
@@ -998,6 +1287,80 @@
             }
         });
 
+        downloadJsonBtn.addEventListener('click', () => {
+            if (!lastResult) return;
+            const exportData = {
+                patient_id: patientIdInput.value.trim() || 'ANONYMOUS',
+                timestamp: new Date().toISOString(),
+                prediction: lastResult.prediction,
+                confidence: lastResult.confidence,
+                probabilities: lastResult.probabilities,
+                clinical_insights: lastResult.clinical_insights,
+                is_valid_xray: lastResult.is_valid_xray
+            };
+            const jsonStr = JSON.stringify(exportData, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `OrthoAI_Summary_${exportData.patient_id}_${Date.now()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('JSON summary exported');
+        });
+
+        // ================= GUIDED TOUR LOGIC =================
+        function renderTourStep(stepNum) {
+            currentTourStep = stepNum;
+            const stepData = tourSteps.find(s => s.step === stepNum) || tourSteps[0];
+            tourContent.innerHTML = `
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="w-12 h-12 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-2xl shadow-inner">${stepData.icon}</span>
+                    <div>
+                        <span class="text-[10px] bg-cyan-950 text-cyan-300 font-bold px-2 py-0.5 rounded border border-cyan-800">${stepData.badge}</span>
+                        <h3 class="text-base font-bold text-white mt-1">${stepData.title}</h3>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed bg-slate-900/60 p-4 rounded-2xl border border-slate-800">${stepData.desc}</p>
+            `;
+
+            tourDots.innerHTML = tourSteps.map(s => `
+                <div class="w-2.5 h-2.5 rounded-full transition-all ${s.step === stepNum ? 'bg-cyan-400 w-5' : 'bg-slate-700'}"></div>
+            `).join('');
+
+            tourPrevBtn.disabled = stepNum === 1;
+            tourPrevBtn.classList.toggle('opacity-40', stepNum === 1);
+            tourNextBtn.textContent = stepNum === tourSteps.length ? 'Got It' : 'Next Step';
+        }
+
+        guideTourBtn.addEventListener('click', () => {
+            guidedTourModal.classList.remove('hidden');
+            renderTourStep(1);
+        });
+
+        closeTourBtn.addEventListener('click', () => guidedTourModal.classList.add('hidden'));
+
+        tourNextBtn.addEventListener('click', () => {
+            if (currentTourStep < tourSteps.length) {
+                renderTourStep(currentTourStep + 1);
+            } else {
+                guidedTourModal.classList.add('hidden');
+            }
+        });
+
+        tourPrevBtn.addEventListener('click', () => {
+            if (currentTourStep > 1) {
+                renderTourStep(currentTourStep - 1);
+            }
+        });
+
+        function openStepDetails(stepNum) {
+            guidedTourModal.classList.remove('hidden');
+            renderTourStep(stepNum);
+        }
+
         // ================= ORTHOBOT CHATBOT LOGIC =================
         function toggleDrawer(open = null) {
             const isCurrentlyOpen = orthobotDrawer.classList.contains('drawer-open');
@@ -1017,7 +1380,7 @@
         headerGuideBtn.addEventListener('click', () => toggleDrawer(true));
         closeChatBtn.addEventListener('click', () => toggleDrawer(false));
         
-        openGuidanceBtn.addEventListener('click', () => {
+        discussBotBtn.addEventListener('click', () => {
             toggleDrawer(true);
             sendChatMessage("What does my diagnosis mean?");
         });

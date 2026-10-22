@@ -178,6 +178,8 @@ async def predict(file: UploadFile = File(...)):
             orig_b64 = encode_image_to_base64(results['original_image'])
             heatmap_b64 = encode_image_to_base64(results['overlay_image'])
             
+            clinical_insights = chatbot.get_clinical_insights(results['predicted_class'])
+
             return {
                 "prediction": results['predicted_class'],
                 "confidence": results['confidence'],
@@ -186,7 +188,8 @@ async def predict(file: UploadFile = File(...)):
                 "original_base64": orig_b64,
                 "is_valid_xray": is_valid_xray,
                 "xray_warning": xray_warning,
-                "xray_metrics": xray_metrics
+                "xray_metrics": xray_metrics,
+                "clinical_insights": clinical_insights
             }
             
         finally:

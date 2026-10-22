@@ -143,6 +143,47 @@ class OrthoAIChatbot:
         }
     }
 
+    DOCTOR_QUESTIONS = {
+        "Normal": [
+            "Are there any subtle soft-tissue, cartilage, or ligamentous findings not apparent on plain radiograph?",
+            "If localized pain persists, when should follow-up imaging (e.g. MRI or repeat X-ray) be performed?",
+            "What bone-density maintenance or physical therapy exercises do you recommend for my age group?"
+        ],
+        "Fracture": [
+            "Is the fracture line non-displaced, impacted, or intra-articular?",
+            "Will conservative management (casting/splinting) suffice, or does this require surgical fixation (ORIF)?",
+            "What is the expected timeline for bone union and weight-bearing progression?",
+            "What signs of neurovascular compromise or cast complications should prompt emergency evaluation?"
+        ],
+        "Osteoporosis": [
+            "What are my exact T-scores and Z-scores from the recommended DEXA scan?",
+            "Am I a candidate for anti-resorptive medications (bisphosphonates) or anabolic bone-forming therapy?",
+            "What fall-prevention strategies and calcium/vitamin D dosing should I incorporate daily?",
+            "How often should repeat bone mineral density testing be scheduled?"
+        ],
+        "Bone_Cancer": [
+            "What are the urgent referral arrangements to a specialized orthopedic oncology tumor center?",
+            "What additional staging studies (contrast MRI, chest CT, whole-body bone scintigraphy) are required?",
+            "Who will perform the diagnostic biopsy to ensure surgical resection margins are preserved?",
+            "What precautions should be taken immediately to prevent a pathological fracture?"
+        ]
+    }
+
+    def get_clinical_insights(self, prediction: str) -> Dict[str, Any]:
+        """
+        Returns structured observations, triage next steps, and specific doctor questions
+        for a given prediction.
+        """
+        fb = self.FEEDBACK_BY_CLASS.get(prediction, self.FEEDBACK_BY_CLASS["Normal"])
+        questions = self.DOCTOR_QUESTIONS.get(prediction, self.DOCTOR_QUESTIONS["Normal"])
+        return {
+            "title": fb["title"],
+            "summary": fb["summary"],
+            "observations": fb["clinical_notes"],
+            "next_steps": fb["next_steps"],
+            "doctor_questions": questions
+        }
+
     def generate_response(self, user_message: str, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """
         Processes a user query and returns a contextual, helpful response along with suggested prompts.
