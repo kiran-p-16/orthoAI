@@ -13,12 +13,15 @@ import uuid
 import tempfile
 from PIL import Image
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Dict, Any
+from pydantic import BaseModel
+import cv2
 import torch
 
 from src.model import OrthoAIModel, load_model
 from src.explainability import GradCAMExplainer
 from src.report_generator import generate_report
+from src.chatbot import chatbot, verify_xray_image
 from src import CLASS_NAMES
 
 def get_device() -> torch.device:
@@ -110,10 +113,43 @@ async def devtools_noise(filename: str):
     return Response(status_code=204)
 
 
+class ChatRequest(BaseModel):
+    message: str
+    context: Optional[Dict[str, Any]] = None
+
+
+@app.post("/api/chat")
+async def chat_endpoint(request: ChatRequest):
+    """
+    Handles clinical user inquiries, provides procedural guidance, and delivers
+    customized feedback based on model predictions.
+    """
+    try:
+        reply = await run_in_threadpool(chatbot.generate_response, request.message, request.context)
+        return reply
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error in chat processing: {str(e)}")
+
+
+@app.get("/api/guide")
+async def guide_endpoint():
+    """Returns procedure guidance and initial suggested topics."""
+    return {
+        "guide": chatbot.PROCEDURAL_GUIDE,
+        "default_suggestions": [
+            "Show procedure guide",
+            "What does my diagnosis mean?",
+            "Explain the Grad-CAM heatmap",
+            "What questions should I ask my doctor?"
+        ]
+    }
+
+
 @app.post("/api/predict")
 async def predict(file: UploadFile = File(...)):
     """
-    Predicts the condition from an uploaded X-ray image and returns Grad-CAM visual explanations.
+    Predicts the condition from an uploaded X-ray image and returns Grad-CAM visual explanations
+    along with radiographic validation checks.
     """
     if not file.content_type or not file.content_type.startswith('image/'):
         raise HTTPException(status_code=400, detail="File uploaded is not an image")
@@ -130,6 +166,10 @@ async def predict(file: UploadFile = File(...)):
             temp_path = temp_img.name
 
         try:
+            # Validate if the uploaded file has radiographic characteristics
+            img_bgr = cv2.imread(temp_path)
+            is_valid_xray, xray_warning, xray_metrics = verify_xray_image(img_bgr)
+
             results = await run_in_threadpool(
                 app.state.explainer.generate_heatmap,
                 temp_path
@@ -143,7 +183,10 @@ async def predict(file: UploadFile = File(...)):
                 "confidence": results['confidence'],
                 "probabilities": results['probabilities'],
                 "heatmap_base64": heatmap_b64,
-                "original_base64": orig_b64
+                "original_base64": orig_b64,
+                "is_valid_xray": is_valid_xray,
+                "xray_warning": xray_warning,
+                "xray_metrics": xray_metrics
             }
             
         finally:

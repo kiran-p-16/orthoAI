@@ -81,3 +81,50 @@ def test_frontend_endpoint(client):
     response = client.get("/")
     assert response.status_code == 200
     assert "OrthoAI" in response.text
+
+
+def test_chat_endpoint_general(client):
+    response = client.post("/api/chat", json={"message": "What is OrthoAI and how do I use it?"})
+    assert response.status_code == 200
+    data = response.json()
+    assert "response" in data
+    assert "suggestions" in data
+    assert len(data["suggestions"]) > 0
+
+
+def test_chat_endpoint_with_diagnostic_context(client):
+    context = {
+        "prediction": "Fracture",
+        "confidence": 0.94,
+        "probabilities": {"Normal": 0.02, "Fracture": 0.94, "Osteoporosis": 0.03, "Bone_Cancer": 0.01},
+        "is_valid_xray": True
+    }
+    response = client.post("/api/chat", json={"message": "What does my diagnosis mean?", "context": context})
+    assert response.status_code == 200
+    data = response.json()
+    assert "Fracture" in data["response"]
+    assert "suggestions" in data
+
+
+def test_guide_endpoint(client):
+    response = client.get("/api/guide")
+    assert response.status_code == 200
+    data = response.json()
+    assert "guide" in data
+    assert "default_suggestions" in data
+
+
+def test_predict_with_non_xray_color_image(client):
+    """Test that colorful / non-Xray image triggers is_valid_xray=False warning."""
+    # Create a high-saturation colorful image (definitely not an X-ray)
+    color_img = Image.new('RGB', (224, 224), color=(255, 30, 30))
+    buf = io.BytesIO()
+    color_img.save(buf, format='PNG')
+    buf.seek(0)
+
+    response = client.post("/api/predict", files={"file": ("color_photo.png", buf, "image/png")})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["is_valid_xray"] is False
+    assert data["xray_warning"] is not None
+    assert "Non-Radiographic" in data["xray_warning"]

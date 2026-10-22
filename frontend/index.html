@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OrthoAI — AI-Powered Bone Disease Diagnostic System</title>
-    <meta name="description" content="Advanced AI medical dashboard for bone disease diagnosis, detecting fractures, osteoporosis, and bone cancer from X-ray images.">
+    <title>OrthoAI — Intelligent Bone Diagnostic System & Clinical Guide</title>
+    <meta name="description" content="Production AI medical diagnostic dashboard for bone disease classification (Fracture, Osteoporosis, Bone Cancer, Normal) with Grad-CAM explainability and an interactive AI clinical guide.">
     
-    <!-- Inline Favicon to prevent 404s -->
+    <!-- Favicon -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦴</text></svg>">
 
     <!-- Google Fonts -->
@@ -14,47 +14,34 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     
-    <!-- Tailwind CSS (Loaded with error fallback) -->
-    <script src="https://cdn.tailwindcss.com" onerror="console.warn('Tailwind CDN failed to load; using built-in fallback styles.');"></script>
+    <!-- Tailwind CSS with offline fallback -->
+    <script src="https://cdn.tailwindcss.com" onerror="console.warn('Tailwind CDN fallback engaged.');"></script>
     <script>
         if (typeof tailwind !== 'undefined') {
             tailwind.config = {
                 darkMode: 'class',
                 theme: {
                     extend: {
-                        fontFamily: {
-                            sans: ['Inter', 'sans-serif'],
-                        },
+                        fontFamily: { sans: ['Inter', 'sans-serif'] },
                         colors: {
                             medical: {
                                 bg: '#020617',
-                                card: 'rgba(15, 23, 42, 0.8)',
+                                card: 'rgba(15, 23, 42, 0.75)',
                                 primary: '#22d3ee',
                                 secondary: '#3b82f6',
                             }
                         },
                         animation: {
-                            'fade-in': 'fadeIn 0.5s ease-out forwards',
-                            'slide-up': 'slideUp 0.5s ease-out forwards',
-                            'pulse-glow': 'pulseGlow 2s infinite',
-                            'shimmer': 'shimmer 1.5s infinite',
+                            'fade-in': 'fadeIn 0.3s ease-out forwards',
+                            'slide-up': 'slideUp 0.35s ease-out forwards',
+                            'pulse-slow': 'pulseGlow 3s infinite',
                         },
                         keyframes: {
-                            fadeIn: {
-                                '0%': { opacity: '0' },
-                                '100%': { opacity: '1' },
-                            },
-                            slideUp: {
-                                '0%': { opacity: '0', transform: 'translateY(20px)' },
-                                '100%': { opacity: '1', transform: 'translateY(0)' },
-                            },
+                            fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+                            slideUp: { '0%': { opacity: '0', transform: 'translateY(16px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
                             pulseGlow: {
-                                '0%, 100%': { boxShadow: '0 0 10px rgba(34, 211, 238, 0.2)' },
-                                '50%': { boxShadow: '0 0 20px rgba(34, 211, 238, 0.5)' },
-                            },
-                            shimmer: {
-                                '0%': { backgroundPosition: '-200% 0' },
-                                '100%': { backgroundPosition: '200% 0' },
+                                '0%, 100%': { boxShadow: '0 0 12px rgba(34, 211, 238, 0.25)' },
+                                '50%': { boxShadow: '0 0 24px rgba(34, 211, 238, 0.55)' },
                             }
                         }
                     }
@@ -64,7 +51,6 @@
     </script>
     
     <style>
-        /* Base typography & variables */
         :root {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
             color-scheme: dark;
@@ -76,26 +62,25 @@
             margin: 0; padding: 0;
             background-color: #020617;
             background-image: 
-                radial-gradient(circle at 15% 50%, rgba(34, 211, 238, 0.04), transparent 25%),
-                radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.04), transparent 25%),
-                radial-gradient(circle at 50% 80%, rgba(139, 92, 246, 0.03), transparent 30%);
+                radial-gradient(circle at 12% 20%, rgba(34, 211, 238, 0.05), transparent 28%),
+                radial-gradient(circle at 88% 15%, rgba(59, 130, 246, 0.05), transparent 28%),
+                radial-gradient(circle at 50% 85%, rgba(139, 92, 246, 0.04), transparent 35%);
             color: #f1f5f9;
             min-height: 100vh;
             display: flex; flex-direction: column;
         }
 
-        /* Glassmorphism card */
         .glass-card {
-            background: rgba(15, 23, 42, 0.6);
+            background: rgba(15, 23, 42, 0.7);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.25);
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .glass-card:hover {
-            box-shadow: 0 0 25px rgba(34, 211, 238, 0.08);
-            border-color: rgba(34, 211, 238, 0.15);
+            border-color: rgba(34, 211, 238, 0.18);
+            box-shadow: 0 0 28px rgba(34, 211, 238, 0.08);
         }
 
         .drag-active {
@@ -109,143 +94,149 @@
             transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
-        /* Confidence ring */
+        /* Circular Chart */
         .circular-chart { display: block; margin: 0 auto; max-width: 80%; max-height: 250px; }
         .circle-bg { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 2.5; }
-        .circle { fill: none; stroke-width: 2.5; stroke-linecap: round; transition: stroke-dasharray 1.5s ease-out; }
-        .percentage { fill: #f1f5f9; font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.5em; text-anchor: middle; }
+        .circle { fill: none; stroke-width: 2.5; stroke-linecap: round; transition: stroke-dasharray 1.2s ease-out; }
+        .percentage { fill: #f1f5f9; font-family: 'Inter', sans-serif; font-weight: 800; font-size: 0.52em; text-anchor: middle; }
 
-        /* Skeleton loading */
+        /* Skeleton shimmer */
         .skeleton {
-            background: linear-gradient(90deg, rgba(30,41,59,0.5) 25%, rgba(51,65,85,0.5) 50%, rgba(30,41,59,0.5) 75%);
+            background: linear-gradient(90deg, rgba(30,41,59,0.5) 25%, rgba(51,65,85,0.6) 50%, rgba(30,41,59,0.5) 75%);
             background-size: 200% 100%;
             animation: shimmer 1.5s infinite;
             border-radius: 8px;
         }
 
-        /* Badge styles */
+        /* Risk Badges */
         .risk-badge {
             display: inline-flex; align-items: center; gap: 4px;
             padding: 4px 10px; border-radius: 9999px;
             font-size: 0.7rem; font-weight: 700;
             letter-spacing: 0.05em; text-transform: uppercase;
         }
-        .risk-high { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
-        .risk-moderate { background: rgba(249, 115, 22, 0.15); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.3); }
-        .risk-low { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
-        .risk-minimal { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .risk-high { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .risk-moderate { background: rgba(249, 115, 22, 0.18); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.35); }
+        .risk-low { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+        .risk-minimal { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
 
-        /* Offline Fallback Styles */
-        .hidden { display: none !important; }
-        .flex { display: flex; }
-        .grid { display: grid; }
-        .flex-col { flex-direction: column; }
-        .items-center { align-items: center; }
-        .justify-center { justify-content: center; }
-        .justify-between { justify-content: space-between; }
-        .gap-2 { gap: 0.5rem; }
-        .gap-3 { gap: 0.75rem; }
-        .gap-4 { gap: 1rem; }
-        .gap-6 { gap: 1.5rem; }
-        .gap-8 { gap: 2rem; }
-        .w-full { width: 100%; }
-        .h-full { height: 100%; }
-        .max-w-7xl { max-width: 80rem; }
-        .mx-auto { margin-left: auto; margin-right: auto; }
-        .px-4 { padding-left: 1rem; padding-right: 1rem; }
-        .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
-        .p-6 { padding: 1.5rem; }
-        .rounded-lg { border-radius: 0.5rem; }
-        .rounded-xl { border-radius: 0.75rem; }
-        .rounded-2xl { border-radius: 1rem; }
-        .rounded-full { border-radius: 9999px; }
-        .font-semibold { font-weight: 600; }
-        .font-bold { font-weight: 700; }
-        .text-xs { font-size: 0.75rem; line-height: 1rem; }
-        .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-        .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
-        .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-        .text-slate-400 { color: #94a3b8; }
-        .text-slate-300 { color: #cbd5e1; }
-        .text-cyan-400 { color: #22d3ee; }
-        .text-white { color: #ffffff; }
-        .bg-slate-900 { background-color: #0f172a; }
-        .bg-slate-800 { background-color: #1e293b; }
-        .bg-cyan-500 { background-color: #06b6d4; }
-        .bg-emerald-500 { background-color: #10b981; }
-        .bg-amber-500 { background-color: #f59e0b; }
-        .bg-orange-500 { background-color: #f97316; }
-        .bg-rose-500 { background-color: #f43f5e; }
+        /* Step Indicator */
+        .step-pill {
+            display: flex; align-items: center; gap: 8px;
+            padding: 6px 14px; border-radius: 9999px;
+            font-size: 0.75rem; font-weight: 600;
+            transition: all 0.3s;
+        }
+        .step-active { background: rgba(34, 211, 238, 0.15); border: 1px solid rgba(34, 211, 238, 0.4); color: #22d3ee; }
+        .step-inactive { background: rgba(30, 41, 59, 0.5); border: 1px solid rgba(51, 65, 85, 0.3); color: #64748b; }
+        .step-done { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399; }
+
+        /* Chatbot Drawer */
+        #orthobot-drawer {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+        }
+        #orthobot-drawer.drawer-closed {
+            transform: translateY(110%);
+            opacity: 0;
+            pointer-events: none;
+        }
+        #orthobot-drawer.drawer-open {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .chat-bubble-user {
+            background: linear-gradient(135deg, #0ea5e9, #2563eb);
+            color: white; border-radius: 14px 14px 2px 14px;
+            padding: 10px 14px; font-size: 0.85rem; max-width: 82%; align-self: flex-end;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.25);
+        }
+        .chat-bubble-bot {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #e2e8f0; border-radius: 14px 14px 14px 2px;
+            padding: 12px 16px; font-size: 0.84rem; max-width: 88%; align-self: flex-start;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+            line-height: 1.55;
+        }
+        .chat-bubble-bot h3 { font-size: 0.95rem; font-weight: 700; color: #22d3ee; margin: 0 0 6px 0; }
+        .chat-bubble-bot h4 { font-size: 0.85rem; font-weight: 700; color: #38bdf8; margin: 8px 0 4px 0; }
+        .chat-bubble-bot ul { margin: 6px 0; padding-left: 18px; }
+        .chat-bubble-bot li { margin-bottom: 4px; }
+        .chat-bubble-bot p { margin: 6px 0; }
+        .chat-bubble-bot blockquote { border-left: 2px solid #06b6d4; padding-left: 8px; margin: 6px 0; color: #94a3b8; font-style: italic; }
+
+        .chip-btn {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            color: #38bdf8; padding: 5px 12px; border-radius: 9999px;
+            font-size: 0.72rem; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .chip-btn:hover {
+            background: rgba(56, 189, 248, 0.15);
+            border-color: rgba(56, 189, 248, 0.5);
+            transform: translateY(-1px);
+        }
 
         /* Toast */
-        #toast-container {
-            position: fixed; bottom: 20px; right: 20px; z-index: 50;
-            display: flex; flex-direction: column; gap: 10px;
-        }
+        #toast-container { position: fixed; bottom: 24px; left: 24px; z-index: 60; display: flex; flex-direction: column; gap: 8px; }
         .toast {
-            padding: 12px 20px; border-radius: 10px; color: white; font-weight: 500;
-            opacity: 0; transform: translateY(20px);
-            animation: toast-in 0.3s forwards, toast-out 0.3s 3s forwards;
-            box-shadow: 0 4px 16px rgba(0,0,0,0.3);
-            display: flex; align-items: center; gap: 8px;
+            padding: 12px 18px; border-radius: 10px; color: white; font-size: 0.82rem; font-weight: 500;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4); display: flex; align-items: center; gap: 8px;
+            animation: fadeIn 0.3s forwards;
         }
-        .toast-error { background: #be123c; border-left: 4px solid #9f1239; }
-        .toast-success { background: #047857; border-left: 4px solid #065f46; }
-        .toast-info { background: #1d4ed8; border-left: 4px solid #1e40af; }
+        .toast-error { background: #991b1b; border-left: 4px solid #ef4444; }
+        .toast-success { background: #065f46; border-left: 4px solid #10b981; }
+        .toast-info { background: #1e40af; border-left: 4px solid #3b82f6; }
+        .toast-warning { background: #92400e; border-left: 4px solid #f59e0b; }
 
-        @keyframes toast-in { to { opacity: 1; transform: translateY(0); } }
-        @keyframes toast-out { to { opacity: 0; transform: translateY(-20px); } }
         @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-        
-        /* Scrollbar */
         ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
-
-        /* History item */
-        .history-item {
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .history-item:hover {
-            background: rgba(34, 211, 238, 0.06);
-            border-color: rgba(34, 211, 238, 0.2);
-        }
+        ::-webkit-scrollbar-track { background: #0b1329; }
+        ::-webkit-scrollbar-thumb { background: #26354a; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b506e; }
 
         /* Image tab toggle */
-        .img-tab { 
-            cursor: pointer; transition: all 0.2s;
-            padding: 6px 14px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
-        }
+        .img-tab { cursor: pointer; transition: all 0.2s; padding: 6px 14px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
         .img-tab.active { background: rgba(34, 211, 238, 0.15); color: #22d3ee; }
         .img-tab:not(.active) { color: #64748b; }
         .img-tab:not(.active):hover { color: #94a3b8; }
 
-        /* Kbd shortcut badge */
-        kbd {
-            background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(71, 85, 105, 0.5);
-            border-radius: 4px; padding: 1px 5px; font-size: 0.65rem;
-            font-family: 'Inter', monospace; color: #64748b;
-        }
+        kbd { background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(71, 85, 105, 0.5); border-radius: 4px; padding: 1px 5px; font-size: 0.65rem; font-family: monospace; color: #64748b; }
     </style>
 </head>
-<body class="antialiased flex flex-col">
+<body class="antialiased flex flex-col relative min-h-screen">
 
     <!-- Header -->
-    <header class="border-b border-slate-800/50 glass-card sticky top-0 z-40">
+    <header class="border-b border-slate-800/60 glass-card sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-                    <span class="text-lg" role="img" aria-label="bone">🦴</span>
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 ring-1 ring-cyan-400/40">
+                    <span class="text-xl" role="img" aria-label="bone">🦴</span>
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-blue-400 tracking-tight leading-tight">OrthoAI</h1>
-                    <p class="text-[10px] text-slate-500 font-medium hidden sm:block tracking-wide uppercase">Bone Disease Diagnostic System</p>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg font-black bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-teal-300 to-blue-400 tracking-tight leading-tight">OrthoAI</h1>
+                        <span class="text-[10px] bg-cyan-950/80 text-cyan-300 border border-cyan-800/60 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">v2.0 Pro</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-medium hidden sm:block tracking-wide uppercase">Multi-Disease Bone Diagnostic & Explainable AI System</p>
                 </div>
             </div>
             
-            <div class="flex items-center gap-4">
+            <div class="flex items-center gap-3">
+                <!-- OrthoBot Guide Trigger -->
+                <button id="header-guide-btn" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-500/30 text-cyan-300 text-xs font-semibold shadow-sm transition-all hover:border-cyan-400/60">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
+                    </span>
+                    <span class="text-sm">💬</span>
+                    <span>OrthoBot AI Guide</span>
+                </button>
+
+                <!-- Health Status -->
                 <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-800">
                     <div id="health-dot" class="w-2 h-2 rounded-full bg-slate-600 transition-colors"></div>
                     <span id="health-text" class="text-[11px] font-medium text-slate-500">Connecting...</span>
@@ -255,57 +246,87 @@
     </header>
 
     <!-- Main Content -->
-    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 lg:py-10">
+    <main class="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+        
+        <!-- Workflow Stepper Guide -->
+        <section class="mb-6 overflow-x-auto pb-1">
+            <div class="flex items-center justify-between min-w-[620px] bg-slate-900/40 border border-slate-800/80 rounded-2xl p-2.5 backdrop-blur-md">
+                <div id="step-1" class="step-pill step-active">
+                    <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xs font-bold">1</span>
+                    <span>Upload X-Ray</span>
+                </div>
+                <div class="h-0.5 flex-1 bg-slate-800 mx-2"></div>
+                <div id="step-2" class="step-pill step-inactive">
+                    <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold">2</span>
+                    <span>AI Deep Inference</span>
+                </div>
+                <div class="h-0.5 flex-1 bg-slate-800 mx-2"></div>
+                <div id="step-3" class="step-pill step-inactive">
+                    <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold">3</span>
+                    <span>Grad-CAM Visual Evidence</span>
+                </div>
+                <div class="h-0.5 flex-1 bg-slate-800 mx-2"></div>
+                <div id="step-4" class="step-pill step-inactive">
+                    <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-xs font-bold">4</span>
+                    <span>Clinical Guide & Report</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Grid Layout -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
             
             <!-- Left Column: Upload + History -->
             <section class="lg:col-span-4 flex flex-col gap-5">
                 <!-- Upload Card -->
                 <article class="glass-card rounded-2xl p-6">
-                    <h2 class="text-sm font-semibold text-white mb-4 flex items-center gap-2 uppercase tracking-wider">
-                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
-                        Upload X-Ray
-                    </h2>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-sm font-semibold text-white flex items-center gap-2 uppercase tracking-wider">
+                            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                            Upload Radiograph
+                        </h2>
+                        <span class="text-[10px] text-cyan-400 font-semibold bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-800/40">4 Classes</span>
+                    </div>
                     
-                    <div id="drop-zone" class="border-2 border-dashed border-slate-700/70 rounded-xl p-6 text-center cursor-pointer transition-all duration-200 hover:border-slate-500 hover:bg-slate-800/20 group">
+                    <div id="drop-zone" class="border-2 border-dashed border-slate-700/70 rounded-xl p-6 text-center cursor-pointer transition-all duration-200 hover:border-cyan-500/50 hover:bg-slate-800/30 group">
                         <input type="file" id="file-input" class="hidden" accept=".png,.jpg,.jpeg,.bmp" />
                         
                         <div id="upload-prompt" class="flex flex-col items-center gap-3">
-                            <div class="w-14 h-14 rounded-full bg-slate-800/80 flex items-center justify-center group-hover:scale-110 transition-transform duration-200 border border-slate-700/50">
+                            <div class="w-14 h-14 rounded-full bg-slate-800/80 flex items-center justify-center group-hover:scale-110 transition-transform duration-200 border border-slate-700/50 group-hover:border-cyan-500/50">
                                 <svg class="w-6 h-6 text-slate-500 group-hover:text-cyan-400 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
                             </div>
                             <div>
-                                <p class="text-sm font-medium text-slate-300">Drag & drop X-ray image</p>
-                                <p class="text-xs text-slate-500 mt-0.5">or click to browse</p>
+                                <p class="text-sm font-semibold text-slate-200 group-hover:text-cyan-300 transition-colors">Drag & drop bone X-ray here</p>
+                                <p class="text-xs text-slate-500 mt-0.5">or click to browse local files</p>
                             </div>
-                            <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-600 bg-slate-800/50 px-2.5 py-1 rounded-full">PNG · JPG · JPEG · BMP</span>
+                            <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400 bg-slate-800/70 px-2.5 py-1 rounded-full border border-slate-700/40">PNG · JPG · JPEG · BMP</span>
                         </div>
                         
                         <div id="preview-container" class="hidden flex flex-col items-center">
-                            <img id="image-preview" src="" alt="Preview" class="max-h-44 rounded-lg object-contain shadow-lg border border-slate-700/50" />
-                            <p id="file-name" class="mt-2.5 text-xs font-medium text-cyan-400 truncate w-full px-2"></p>
-                            <button id="remove-file" class="mt-1.5 text-[11px] text-rose-400 hover:text-rose-300 font-medium flex items-center gap-1 transition-colors">
-                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                                Remove
+                            <img id="image-preview" src="" alt="Preview" class="max-h-48 rounded-lg object-contain shadow-lg border border-slate-700/50" />
+                            <p id="file-name" class="mt-2.5 text-xs font-semibold text-cyan-400 truncate w-full px-2"></p>
+                            <button id="remove-file" class="mt-1.5 text-[11px] text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1 transition-colors">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                Remove Image
                             </button>
                         </div>
                     </div>
 
                     <div class="mt-4 space-y-3">
                         <div>
-                            <label for="patient-id" class="block text-[11px] font-medium text-slate-500 mb-1 uppercase tracking-wider">Patient ID <span class="text-slate-600 normal-case">(Optional)</span></label>
-                            <input type="text" id="patient-id" placeholder="e.g. PAT-2026-001" class="w-full bg-slate-900/50 border border-slate-700/50 rounded-lg px-3.5 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500/60 focus:ring-1 focus:ring-cyan-500/30 transition-all">
+                            <label for="patient-id" class="block text-[11px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">Patient ID <span class="text-slate-500 normal-case">(Optional)</span></label>
+                            <input type="text" id="patient-id" placeholder="e.g. PAT-2026-001" class="w-full bg-slate-900/60 border border-slate-700/60 rounded-lg px-3.5 py-2.5 text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500/80 focus:ring-1 focus:ring-cyan-500/40 transition-all">
                         </div>
                         
-                        <button id="analyze-btn" disabled class="w-full relative overflow-hidden bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold py-3 px-4 rounded-xl shadow-lg hover:shadow-cyan-500/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none group">
+                        <button id="analyze-btn" disabled class="w-full relative overflow-hidden bg-gradient-to-r from-cyan-500 via-teal-500 to-blue-600 text-white font-bold py-3 px-4 rounded-xl shadow-lg hover:shadow-cyan-500/25 transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none group">
                             <span id="btn-text" class="relative z-10 flex items-center justify-center gap-2 text-sm">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                                Analyze X-Ray
+                                Run Diagnostic Analysis
                                 <kbd class="ml-1 hidden sm:inline">Ctrl+↵</kbd>
                             </span>
                             <span id="btn-loading" class="hidden relative z-10 flex items-center justify-center gap-2 text-sm">
                                 <svg class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
-                                Analyzing...
+                                Extracting Features & CAM...
                             </span>
                         </button>
                     </div>
@@ -315,32 +336,44 @@
                 <article class="glass-card rounded-2xl p-5">
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                            Recent History
+                            <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Recent Scan Log
                         </h3>
-                        <button id="clear-history" class="text-[10px] text-slate-600 hover:text-slate-400 transition-colors font-medium">Clear</button>
+                        <button id="clear-history" class="text-[10px] text-slate-500 hover:text-rose-400 transition-colors font-semibold">Clear</button>
                     </div>
-                    <div id="history-list" class="space-y-2 max-h-48 overflow-y-auto">
-                        <p id="no-history" class="text-xs text-slate-600 text-center py-3">No analyses yet</p>
+                    <div id="history-list" class="space-y-2 max-h-44 overflow-y-auto">
+                        <p id="no-history" class="text-xs text-slate-600 text-center py-3">No prior scans recorded in this session</p>
                     </div>
                 </article>
             </section>
             
-            <!-- Right Column: Results -->
+            <!-- Right Column: Results Section -->
             <section id="results-section" class="lg:col-span-8 hidden flex flex-col gap-5">
                 
-                <!-- Diagnosis Banner -->
+                <!-- Non-Radiograph Warning Banner (Conditionally Shown) -->
+                <div id="non-xray-alert" class="hidden bg-amber-500/10 border border-amber-500/40 rounded-2xl p-4 flex items-start gap-3.5 backdrop-blur-md">
+                    <span class="text-2xl mt-0.5">⚠️</span>
+                    <div class="flex-1">
+                        <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider">Non-Radiographic Image Warning</h4>
+                        <p id="non-xray-text" class="text-xs text-amber-200/90 mt-1 leading-relaxed">The uploaded image contains high color saturation or lacks medical X-ray characteristics. OrthoAI is calibrated strictly for grayscale medical radiographs.</p>
+                        <button id="ask-non-xray-btn" class="mt-2 text-[11px] font-bold text-amber-300 hover:text-amber-100 flex items-center gap-1 underline underline-offset-2">
+                            Ask OrthoBot why this image was flagged →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Diagnosis Primary Banner -->
                 <article class="glass-card rounded-2xl p-6 relative overflow-hidden">
-                    <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/5 via-transparent to-blue-500/5 pointer-events-none"></div>
+                    <div class="absolute inset-0 bg-gradient-to-r from-cyan-500/10 via-transparent to-blue-500/10 pointer-events-none"></div>
                     
                     <div class="relative z-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
                         <div class="flex-1">
                             <div class="flex items-center gap-3 mb-2">
-                                <h3 class="text-[11px] font-semibold text-slate-500 uppercase tracking-widest">Primary Finding</h3>
+                                <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Primary Radiographic Finding</h3>
                                 <span id="risk-badge" class="risk-badge risk-low">—</span>
                             </div>
-                            <div id="primary-diagnosis" class="text-3xl sm:text-4xl font-extrabold text-white mb-2 leading-tight">Analyzing...</div>
-                            <p id="diagnosis-desc" class="text-sm text-slate-400 leading-relaxed max-w-lg"></p>
+                            <div id="primary-diagnosis" class="text-3xl sm:text-4xl font-black text-white mb-2 leading-tight tracking-tight">Analyzing...</div>
+                            <p id="diagnosis-desc" class="text-sm text-slate-300 leading-relaxed max-w-xl"></p>
                         </div>
                         
                         <div class="w-24 h-24 flex-shrink-0 self-center">
@@ -349,123 +382,206 @@
                                 <path id="confidence-circle" class="circle" stroke="#22d3ee" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                                 <text id="confidence-text" x="18" y="20.35" class="percentage">0%</text>
                             </svg>
-                            <div class="text-center mt-0.5 text-[9px] font-medium text-slate-500 uppercase tracking-wider">Confidence</div>
+                            <div class="text-center mt-0.5 text-[9px] font-bold text-slate-400 uppercase tracking-wider">Confidence</div>
                         </div>
                     </div>
                 </article>
 
-                <!-- Visual Evidence -->
+                <!-- Proactive OrthoBot Clinical Guidance Banner -->
+                <div class="glass-card rounded-2xl p-4 bg-gradient-to-r from-cyan-950/30 via-slate-900/40 to-blue-950/30 border border-cyan-500/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg flex-shrink-0">
+                            🩺
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-cyan-300 uppercase tracking-wider">OrthoBot Clinical Guidance Ready</h4>
+                            <p class="text-xs text-slate-400 mt-0.5">Triage protocols, specific anatomical notes, and consultation questions are prepared.</p>
+                        </div>
+                    </div>
+                    <button id="open-guidance-btn" class="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-bold text-xs transition-all flex items-center gap-1.5 whitespace-nowrap shadow-sm">
+                        <span>Review Clinical Feedback</span>
+                        <span>→</span>
+                    </button>
+                </div>
+
+                <!-- Visual Evidence (Grad-CAM & Original) -->
                 <article class="glass-card rounded-2xl p-5">
                     <div class="flex items-center justify-between mb-4">
-                        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Visual Evidence</h3>
-                        <div class="flex bg-slate-800/60 rounded-lg p-0.5 border border-slate-700/30">
+                        <div>
+                            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Grad-CAM Explainability Map</h3>
+                            <p class="text-[10px] text-slate-500 mt-0.5">ResNet50 Layer-4 activation map indicating focal attention</p>
+                        </div>
+                        <div class="flex bg-slate-800/80 rounded-lg p-0.5 border border-slate-700/40">
                             <button class="img-tab active" data-view="side-by-side">Side by Side</button>
                             <button class="img-tab" data-view="original">Original</button>
-                            <button class="img-tab" data-view="heatmap">Grad-CAM</button>
+                            <button class="img-tab" data-view="heatmap">Heatmap</button>
                         </div>
                     </div>
                     
-                    <div id="img-view-sidebyside" class="grid grid-cols-2 gap-3">
+                    <div id="img-view-sidebyside" class="grid grid-cols-2 gap-3.5">
                         <div class="flex flex-col gap-1.5">
-                            <span class="text-[10px] font-semibold text-slate-500 text-center uppercase tracking-wider">Original Scan</span>
-                            <div class="bg-slate-900/40 rounded-lg p-2 border border-slate-700/30 aspect-square flex items-center justify-center overflow-hidden">
-                                <img id="res-original" src="" alt="Original" class="max-w-full max-h-full object-contain rounded">
+                            <span class="text-[10px] font-bold text-slate-400 text-center uppercase tracking-wider">Original Radiograph</span>
+                            <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800 aspect-square flex items-center justify-center overflow-hidden">
+                                <img id="res-original" src="" alt="Original" class="max-w-full max-h-full object-contain rounded-lg shadow-inner">
                             </div>
                         </div>
                         <div class="flex flex-col gap-1.5">
-                            <span class="text-[10px] font-semibold text-slate-500 text-center uppercase tracking-wider">Attention Heatmap</span>
-                            <div class="bg-slate-900/40 rounded-lg p-2 border border-slate-700/30 aspect-square flex items-center justify-center overflow-hidden relative">
-                                <img id="res-heatmap" src="" alt="Heatmap" class="max-w-full max-h-full object-contain rounded">
-                                <div class="absolute bottom-2 right-2 flex flex-col gap-0.5 bg-slate-900/80 p-1.5 rounded text-[7px] font-mono border border-slate-700/40">
-                                    <div class="flex items-center gap-1"><div class="w-1.5 h-1.5 rounded-sm bg-red-500"></div>High</div>
-                                    <div class="flex items-center gap-1"><div class="w-1.5 h-1.5 rounded-sm bg-yellow-400"></div>Mid</div>
-                                    <div class="flex items-center gap-1"><div class="w-1.5 h-1.5 rounded-sm bg-blue-500"></div>Low</div>
+                            <span class="text-[10px] font-bold text-slate-400 text-center uppercase tracking-wider">Grad-CAM Attention Overlay</span>
+                            <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800 aspect-square flex items-center justify-center overflow-hidden relative">
+                                <img id="res-heatmap" src="" alt="Heatmap" class="max-w-full max-h-full object-contain rounded-lg shadow-inner">
+                                <div class="absolute bottom-3 right-3 flex flex-col gap-1 bg-slate-950/85 p-2 rounded-lg text-[8px] font-mono border border-slate-700/60 backdrop-blur-sm">
+                                    <div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded bg-red-500 shadow-sm shadow-red-500/50"></div>High Activation</div>
+                                    <div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded bg-yellow-400 shadow-sm shadow-yellow-400/50"></div>Moderate Zone</div>
+                                    <div class="flex items-center gap-1.5"><div class="w-2 h-2 rounded bg-blue-500 shadow-sm shadow-blue-500/50"></div>Baseline</div>
                                 </div>
                             </div>
                         </div>
                     </div>
                     <div id="img-view-original" class="hidden">
-                        <div class="bg-slate-900/40 rounded-lg p-3 border border-slate-700/30 flex items-center justify-center overflow-hidden" style="max-height:400px">
-                            <img id="res-original-full" src="" alt="Original" class="max-w-full max-h-full object-contain rounded">
+                        <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-800 flex items-center justify-center overflow-hidden" style="max-height:420px">
+                            <img id="res-original-full" src="" alt="Original" class="max-w-full max-h-full object-contain rounded-lg">
                         </div>
                     </div>
                     <div id="img-view-heatmap" class="hidden">
-                        <div class="bg-slate-900/40 rounded-lg p-3 border border-slate-700/30 flex items-center justify-center overflow-hidden" style="max-height:400px">
-                            <img id="res-heatmap-full" src="" alt="Heatmap" class="max-w-full max-h-full object-contain rounded">
+                        <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-800 flex items-center justify-center overflow-hidden" style="max-height:420px">
+                            <img id="res-heatmap-full" src="" alt="Heatmap" class="max-w-full max-h-full object-contain rounded-lg">
                         </div>
                     </div>
                 </article>
 
-                <!-- Probabilities + Actions Row -->
+                <!-- Probabilities & Quick Actions Row -->
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <!-- Probability Breakdown -->
                     <article class="glass-card rounded-2xl p-5 md:col-span-2">
-                        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-4">Probability Breakdown</h3>
-                        <div class="space-y-3" id="probabilities-container">
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-4">Multi-Class Probability Distribution</h3>
+                        <div class="space-y-3.5" id="probabilities-container">
                             <!-- Bars injected via JS -->
                         </div>
                     </article>
 
                     <!-- Actions Panel -->
                     <article class="glass-card rounded-2xl p-5 flex flex-col gap-3">
-                        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Actions</h3>
+                        <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Clinical Actions</h3>
                         
-                        <button id="download-btn" class="w-full flex items-center justify-center gap-2 bg-slate-800/60 hover:bg-slate-700/60 text-cyan-400 px-4 py-2.5 rounded-xl border border-slate-700/40 transition-all text-sm font-medium hover:border-cyan-500/30">
+                        <button id="download-btn" class="w-full flex items-center justify-center gap-2 bg-slate-800/80 hover:bg-slate-700/80 text-cyan-400 px-4 py-2.5 rounded-xl border border-slate-700/50 transition-all text-xs font-bold hover:border-cyan-500/40 shadow-sm">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                            Export PDF Report
+                            Export Official PDF Report
                         </button>
                         
-                        <button id="new-analysis-btn" class="w-full flex items-center justify-center gap-2 bg-slate-800/40 hover:bg-slate-700/40 text-slate-400 hover:text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700/30 transition-all text-sm font-medium">
+                        <button id="new-analysis-btn" class="w-full flex items-center justify-center gap-2 bg-slate-800/50 hover:bg-slate-700/50 text-slate-300 px-4 py-2.5 rounded-xl border border-slate-700/40 transition-all text-xs font-semibold">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
                             New Analysis
                         </button>
 
-                        <div class="mt-auto pt-3 border-t border-slate-700/30">
-                            <h4 class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider mb-2">Clinical Note</h4>
-                            <p id="clinical-note" class="text-[11px] text-slate-500 leading-relaxed"></p>
+                        <div class="mt-auto pt-3 border-t border-slate-800">
+                            <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Actionable Note</h4>
+                            <p id="clinical-note" class="text-[11px] text-slate-400 leading-relaxed"></p>
                         </div>
                     </article>
                 </div>
 
             </section>
 
-            <!-- Skeleton Loading (shown during analysis) -->
+            <!-- Skeleton Loading Screen -->
             <section id="skeleton-section" class="lg:col-span-8 hidden flex flex-col gap-5">
-                <div class="glass-card rounded-2xl p-6">
-                    <div class="flex items-center justify-between gap-5">
-                        <div class="flex-1 space-y-3">
-                            <div class="skeleton h-4 w-24"></div>
-                            <div class="skeleton h-10 w-64"></div>
-                            <div class="skeleton h-4 w-80"></div>
-                        </div>
-                        <div class="skeleton w-24 h-24 rounded-full flex-shrink-0"></div>
-                    </div>
-                </div>
-                <div class="glass-card rounded-2xl p-5">
-                    <div class="skeleton h-4 w-32 mb-4"></div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="skeleton aspect-square rounded-lg"></div>
-                        <div class="skeleton aspect-square rounded-lg"></div>
-                    </div>
+                <div class="glass-card rounded-2xl p-6 space-y-4">
+                    <div class="skeleton h-4 w-32"></div>
+                    <div class="skeleton h-10 w-72"></div>
+                    <div class="skeleton h-4 w-full"></div>
                 </div>
                 <div class="glass-card rounded-2xl p-5 space-y-4">
-                    <div class="skeleton h-4 w-40"></div>
-                    <div class="skeleton h-6 w-full"></div>
-                    <div class="skeleton h-6 w-full"></div>
-                    <div class="skeleton h-6 w-3/4"></div>
-                    <div class="skeleton h-6 w-2/3"></div>
+                    <div class="skeleton h-4 w-44"></div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="skeleton aspect-square rounded-xl"></div>
+                        <div class="skeleton aspect-square rounded-xl"></div>
+                    </div>
+                </div>
+                <div class="glass-card rounded-2xl p-5 space-y-3">
+                    <div class="skeleton h-5 w-full"></div>
+                    <div class="skeleton h-5 w-full"></div>
+                    <div class="skeleton h-5 w-3/4"></div>
                 </div>
             </section>
         </div>
     </main>
 
     <!-- Footer -->
-    <footer class="mt-auto py-5 border-t border-slate-800/30 text-center">
-        <p class="text-[11px] text-slate-600 flex items-center justify-center gap-1.5">
-            <svg class="w-3.5 h-3.5 text-amber-500/70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-            AI-assisted analysis · Not a substitute for professional diagnosis · Consult a radiologist
+    <footer class="mt-auto py-5 border-t border-slate-800/40 text-center bg-slate-950/60 backdrop-blur-sm">
+        <p class="text-[11px] text-slate-500 flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-500/80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            Medical Diagnostic Support Tool · Requires Professional Radiological Review · HIPAA/Confidential Context
         </p>
     </footer>
+
+    <!-- ================= ORTHOBOT AI CLINICAL GUIDE DRAWER ================= -->
+    <div id="orthobot-drawer" class="drawer-closed fixed bottom-5 right-5 z-50 w-full sm:w-[440px] max-h-[85vh] h-[640px] flex flex-col rounded-3xl glass-card border border-cyan-500/30 shadow-2xl shadow-cyan-950/60 overflow-hidden bg-slate-900/95">
+        
+        <!-- Chat Header -->
+        <div class="px-5 py-4 bg-gradient-to-r from-slate-900 via-slate-800/90 to-cyan-950/40 border-b border-slate-700/60 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-lg shadow-md shadow-cyan-500/30">
+                    🩺
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        OrthoBot
+                        <span class="text-[9px] bg-cyan-500/20 text-cyan-300 font-semibold px-2 py-0.5 rounded-full border border-cyan-400/30">AI Guide</span>
+                    </h3>
+                    <p class="text-[10px] text-slate-400">Clinical Triage & Procedure Assistant</p>
+                </div>
+            </div>
+            <button id="close-chat-btn" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <!-- Diagnostic Context Bar -->
+        <div class="px-4 py-2 bg-slate-950/70 border-b border-slate-800/80 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400 font-medium flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                Active Context:
+            </span>
+            <span id="chat-context-pill" class="font-bold text-cyan-300 truncate max-w-[240px]">Awaiting X-Ray Upload</span>
+        </div>
+
+        <!-- Chat Messages Container -->
+        <div id="chat-messages" class="flex-grow p-4 overflow-y-auto space-y-3.5 text-sm flex flex-col">
+            <!-- Initial Welcome Message -->
+            <div class="chat-bubble-bot">
+                <h3>👋 Hello! I am OrthoBot</h3>
+                <p>I am your clinical guide for the OrthoAI system. Here is how I can assist you:</p>
+                <ul>
+                    <li><strong>📋 Procedural Steps</strong>: Guiding you through image requirements, upload, and reading heatmaps.</li>
+                    <li><strong>🩺 Diagnostic Feedback</strong>: Providing tailored next-step triage once your scan is analyzed.</li>
+                    <li><strong>❓ Orthopedic Q&A</strong>: Answering questions on fractures, osteoporosis, bone tumors, and doctor consultations.</li>
+                </ul>
+                <p class="text-xs text-slate-400 mt-2">Upload a scan or choose one of the topics below to begin!</p>
+            </div>
+        </div>
+
+        <!-- Quick Prompt Chips -->
+        <div id="chat-chips-container" class="px-4 py-2 bg-slate-950/60 border-t border-slate-800/60 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button class="chip-btn" data-prompt="Show procedure guide">📋 Procedure Guide</button>
+            <button class="chip-btn" data-prompt="What does my diagnosis mean?">🩺 Explain Diagnosis</button>
+            <button class="chip-btn" data-prompt="Explain the Grad-CAM heatmap">🎯 Explain Heatmap</button>
+            <button class="chip-btn" data-prompt="What questions should I ask my doctor?">❓ Questions for Doctor</button>
+        </div>
+
+        <!-- Chat Input Bar -->
+        <div class="p-3 bg-slate-900 border-t border-slate-800 flex items-center gap-2">
+            <input type="text" id="chat-input" placeholder="Ask about procedure, findings, or next steps..." class="flex-1 bg-slate-950 border border-slate-700/70 rounded-xl px-3.5 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all">
+            <button id="chat-send-btn" class="w-9 h-9 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-white flex items-center justify-center hover:shadow-lg hover:shadow-cyan-500/30 transition-all flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Floating Toggle Button for Chatbot -->
+    <button id="orthobot-float-btn" class="fixed bottom-6 right-6 z-40 px-4 py-3 rounded-full bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 text-white font-bold text-xs shadow-xl shadow-cyan-500/30 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 border border-cyan-300/40">
+        <span class="text-base">💬</span>
+        <span>Ask OrthoBot Guide</span>
+        <span id="unread-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+    </button>
 
     <div id="toast-container"></div>
 
@@ -477,11 +593,11 @@
         let lastResult = null;
 
         const classConfig = {
-            'Normal':       { color: '#34d399', bgClass: 'bg-emerald-500', icon: '✓', desc: 'No significant pathological findings detected. Bone structure appears within normal limits.', note: 'While the AI assessment indicates normal bone structure, routine follow-up as recommended by your physician is advised.' },
-            'Fracture':     { color: '#fbbf24', bgClass: 'bg-amber-500', icon: '⚠', desc: 'Potential bone fracture detected. The AI has identified discontinuity in bone structure suggesting a break or crack.', note: 'Immediate clinical evaluation is recommended. Correlate with patient history and clinical presentation. Consider additional imaging if needed.' },
-            'Osteoporosis': { color: '#f97316', bgClass: 'bg-orange-500', icon: '⚠', desc: 'Signs of reduced bone density detected, suggesting osteoporosis. Bone appears more porous than normal.', note: 'Recommend DEXA scan for definitive bone density measurement. Consider metabolic workup and risk factor assessment.' },
-            'Bone_Cancer':  { color: '#f43f5e', bgClass: 'bg-rose-500', icon: '⚠', desc: 'Potential bone malignancy detected. Abnormal bone growth pattern or lesion identified in the scan.', note: 'Urgent referral to oncology is recommended. Additional imaging (MRI, CT) and biopsy should be considered for confirmation.' },
-            'default':      { color: '#3b82f6', bgClass: 'bg-blue-500', icon: '?', desc: 'Analysis complete.', note: 'Review results with a qualified medical professional.' }
+            'Normal':       { color: '#34d399', bgClass: 'bg-emerald-500', icon: '✓', desc: 'No significant pathological findings detected. Cortical outlines and bone density are within normal limits.', note: 'While the AI assessment indicates normal bone structure, clinical correlation is advised if localized pain or swelling persists.' },
+            'Fracture':     { color: '#fbbf24', bgClass: 'bg-amber-500', icon: '⚠', desc: 'Potential bone fracture identified. The network detected cortical discontinuity or structural disruption.', note: 'Immediate immobilization and orthopedic consultation are recommended. Avoid weight-bearing on the affected bone.' },
+            'Osteoporosis': { color: '#f97316', bgClass: 'bg-orange-500', icon: '⚠', desc: 'Signs of reduced bone mineral density detected. Diffuse osteopenia and trabecular attenuation observed.', note: 'A confirmatory DEXA scan (T-score evaluation) and fracture risk assessment (FRAX) are strongly recommended.' },
+            'Bone_Cancer':  { color: '#f43f5e', bgClass: 'bg-rose-500', icon: '⚠', desc: 'Suspicious focal lesion or aggressive bone destruction detected. Findings concern for neoplasm.', note: 'Expedited referral to an Orthopedic Oncology center is urged for advanced MRI staging and structured biopsy.' },
+            'default':      { color: '#3b82f6', bgClass: 'bg-blue-500', icon: '?', desc: 'Analysis completed.', note: 'Review results with a certified radiologist.' }
         };
 
         // ========== DOM Elements ==========
@@ -512,17 +628,39 @@
         const downloadBtn = document.getElementById('download-btn');
         const newAnalysisBtn = document.getElementById('new-analysis-btn');
         const clinicalNote = document.getElementById('clinical-note');
+        
+        const nonXrayAlert = document.getElementById('non-xray-alert');
+        const nonXrayText = document.getElementById('non-xray-text');
+        const askNonXrayBtn = document.getElementById('ask-non-xray-btn');
+        const openGuidanceBtn = document.getElementById('open-guidance-btn');
 
-        // ========== Toast ==========
+        // Stepper
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const step3 = document.getElementById('step-3');
+        const step4 = document.getElementById('step-4');
+
+        // Chatbot Elements
+        const orthobotDrawer = document.getElementById('orthobot-drawer');
+        const orthobotFloatBtn = document.getElementById('orthobot-float-btn');
+        const headerGuideBtn = document.getElementById('header-guide-btn');
+        const closeChatBtn = document.getElementById('close-chat-btn');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatInput = document.getElementById('chat-input');
+        const chatSendBtn = document.getElementById('chat-send-btn');
+        const chatContextPill = document.getElementById('chat-context-pill');
+        const unreadDot = document.getElementById('unread-dot');
+
+        // ========== Toast Function ==========
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             if (!container) return;
-            const icons = { success: '✓', error: '✕', info: 'ℹ' };
+            const icons = { success: '✓', error: '✕', info: 'ℹ', warning: '⚠' };
             const toast = document.createElement('div');
             toast.className = `toast toast-${type}`;
-            toast.innerHTML = `<span style="font-size:14px">${icons[type] || ''}</span> ${message}`;
+            toast.innerHTML = `<span>${icons[type] || ''}</span> <span>${message}</span>`;
             container.appendChild(toast);
-            setTimeout(() => toast.remove(), 3500);
+            setTimeout(() => toast.remove(), 4000);
         }
 
         // ========== Health Check ==========
@@ -531,15 +669,15 @@
                 const res = await fetch(`${API_BASE}/health`);
                 if (res.ok) {
                     const data = await res.json();
-                    healthDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)] transition-colors';
+                    healthDot.className = 'w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]';
                     healthText.textContent = data.device ? `Online · ${data.device.toUpperCase()}` : 'Online';
-                    healthText.className = 'text-[11px] font-medium text-emerald-400';
+                    healthText.className = 'text-[11px] font-semibold text-emerald-400';
                     isHealthy = true;
-                } else { throw new Error('API down'); }
+                } else { throw new Error('API offline'); }
             } catch (err) {
-                healthDot.className = 'w-2 h-2 rounded-full bg-rose-500 transition-colors';
-                healthText.textContent = 'Offline';
-                healthText.className = 'text-[11px] font-medium text-rose-400';
+                healthDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                healthText.textContent = 'Server Offline';
+                healthText.className = 'text-[11px] font-semibold text-rose-400';
                 isHealthy = false;
             }
         }
@@ -558,8 +696,8 @@
             if (files.length === 0) return;
             const file = files[0];
             const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/bmp'];
-            if (!validTypes.includes(file.type)) { showToast('Invalid format. Upload PNG, JPG, or BMP.', 'error'); return; }
-            if (file.size > 20 * 1024 * 1024) { showToast('File too large. Max 20MB.', 'error'); return; }
+            if (!validTypes.includes(file.type)) { showToast('Invalid format. Please upload PNG, JPG, or BMP.', 'error'); return; }
+            if (file.size > 25 * 1024 * 1024) { showToast('File too large. Max 25MB.', 'error'); return; }
 
             currentFile = file;
             const reader = new FileReader();
@@ -571,19 +709,33 @@
                 analyzeBtn.disabled = false;
                 resultsSection.classList.add('hidden');
                 skeletonSection.classList.add('hidden');
+                
+                // Update Stepper
+                step1.className = 'step-pill step-done';
+                step2.className = 'step-pill step-active';
+                chatContextPill.textContent = `Image Loaded: ${file.name}`;
             };
             reader.readAsDataURL(file);
         }
 
         removeFileBtn.addEventListener('click', e => {
             e.stopPropagation();
+            resetUploadState();
+        });
+
+        function resetUploadState() {
             currentFile = null;
             fileInput.value = '';
             uploadPrompt.classList.remove('hidden');
             previewContainer.classList.add('hidden');
             analyzeBtn.disabled = true;
             imagePreview.src = '';
-        });
+            step1.className = 'step-pill step-active';
+            step2.className = 'step-pill step-inactive';
+            step3.className = 'step-pill step-inactive';
+            step4.className = 'step-pill step-inactive';
+            chatContextPill.textContent = 'Awaiting X-Ray Upload';
+        }
 
         // ========== Keyboard Shortcut ==========
         document.addEventListener('keydown', e => {
@@ -593,7 +745,7 @@
             }
         });
 
-        // ========== Analyze ==========
+        // ========== Analyze Prediction ==========
         analyzeBtn.addEventListener('click', async () => {
             if (!currentFile) return;
             
@@ -602,6 +754,8 @@
             btnLoading.classList.remove('hidden');
             resultsSection.classList.add('hidden');
             skeletonSection.classList.remove('hidden');
+
+            step2.className = 'step-pill step-active';
 
             const formData = new FormData();
             formData.append('file', currentFile);
@@ -616,11 +770,12 @@
                 lastResult = data;
                 renderResults(data);
                 addToHistory(data);
-                showToast('Analysis completed');
+                showToast('Diagnostic inference complete');
             } catch (error) {
                 console.error("Prediction failed:", error);
                 showToast(`Analysis failed: ${error.message}`, 'error');
                 skeletonSection.classList.add('hidden');
+                step2.className = 'step-pill step-inactive';
             } finally {
                 analyzeBtn.disabled = false;
                 btnText.classList.remove('hidden');
@@ -640,6 +795,15 @@
             primaryDiagnosis.style.color = config.color;
             diagnosisDesc.textContent = config.desc;
             clinicalNote.textContent = config.note;
+
+            // Non-radiograph warning check
+            if (data.is_valid_xray === false) {
+                nonXrayAlert.classList.remove('hidden');
+                nonXrayText.textContent = data.xray_warning || 'The uploaded image contains high color saturation or lacks medical radiograph characteristics.';
+                showToast('Warning: Non-radiograph image detected', 'warning');
+            } else {
+                nonXrayAlert.classList.add('hidden');
+            }
 
             // Risk badge
             const rawVal = typeof data.confidence === 'number' ? data.confidence : parseFloat(data.confidence);
@@ -697,12 +861,12 @@
                 const isTop = className === predClass;
                 
                 const barHtml = `
-                    <div class="w-full ${isTop ? 'bg-slate-800/30 rounded-lg p-2.5 -mx-0.5 border border-slate-700/30' : ''}">
-                        <div class="flex justify-between text-xs mb-1.5">
-                            <span class="font-semibold ${isTop ? 'text-white' : 'text-slate-400'}">${clean} ${isTop ? '<span class="text-[9px] ml-1 text-cyan-400 font-normal">← predicted</span>' : ''}</span>
-                            <span class="font-mono text-slate-400 tabular-nums">${pct}%</span>
+                    <div class="w-full ${isTop ? 'bg-slate-800/40 rounded-xl p-3 border border-slate-700/40' : ''}">
+                        <div class="flex justify-between text-xs mb-1.5 font-semibold">
+                            <span class="${isTop ? 'text-white' : 'text-slate-400'}">${clean} ${isTop ? '<span class="text-[9px] ml-1.5 text-cyan-400 font-normal">← top prediction</span>' : ''}</span>
+                            <span class="font-mono text-slate-300 tabular-nums">${pct}%</span>
                         </div>
-                        <div class="w-full bg-slate-800/60 rounded-full h-2 border border-slate-700/30 overflow-hidden">
+                        <div class="w-full bg-slate-800/70 rounded-full h-2 border border-slate-700/40 overflow-hidden">
                             <div class="h-2 rounded-full ${cfg.bgClass} bar-animate" style="width: 0%;" data-target="${pct}%"></div>
                         </div>
                     </div>`;
@@ -711,12 +875,22 @@
 
             setTimeout(() => {
                 document.querySelectorAll('.bar-animate').forEach((bar, i) => {
-                    setTimeout(() => { bar.style.width = bar.getAttribute('data-target'); }, i * 80);
+                    setTimeout(() => { bar.style.width = bar.getAttribute('data-target'); }, i * 75);
                 });
-            }, 200);
+            }, 180);
+
+            // Update Stepper
+            step1.className = 'step-pill step-done';
+            step2.className = 'step-pill step-done';
+            step3.className = 'step-pill step-done';
+            step4.className = 'step-pill step-active';
+
+            // Update OrthoBot Context
+            chatContextPill.textContent = `${cleanName} (${confVal}%)`;
+            unreadDot.classList.remove('hidden');
         }
 
-        // ========== Image View Toggle ==========
+        // ========== Image Tabs ==========
         document.querySelectorAll('.img-tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 document.querySelectorAll('.img-tab').forEach(t => t.classList.remove('active'));
@@ -731,16 +905,11 @@
         // ========== New Analysis ==========
         newAnalysisBtn.addEventListener('click', () => {
             resultsSection.classList.add('hidden');
-            currentFile = null;
-            fileInput.value = '';
-            uploadPrompt.classList.remove('hidden');
-            previewContainer.classList.add('hidden');
-            analyzeBtn.disabled = true;
-            imagePreview.src = '';
+            resetUploadState();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
-        // ========== Analysis History ==========
+        // ========== History Management ==========
         function getHistory() {
             try { return JSON.parse(sessionStorage.getItem('orthoai_history') || '[]'); }
             catch { return []; }
@@ -748,7 +917,6 @@
         function saveHistory(history) {
             sessionStorage.setItem('orthoai_history', JSON.stringify(history.slice(0, 10)));
         }
-
         function addToHistory(data) {
             const history = getHistory();
             const rawConf = typeof data.confidence === 'number' ? data.confidence : parseFloat(data.confidence);
@@ -762,31 +930,28 @@
             saveHistory(history);
             renderHistory();
         }
-
         function renderHistory() {
             const history = getHistory();
             const list = document.getElementById('history-list');
             const noHistory = document.getElementById('no-history');
-            
             if (history.length === 0) {
                 list.innerHTML = '';
                 list.appendChild(noHistory);
                 noHistory.classList.remove('hidden');
                 return;
             }
-            
             noHistory.classList.add('hidden');
-            list.innerHTML = history.map((item, i) => {
+            list.innerHTML = history.map(item => {
                 const cfg = classConfig[item.prediction] || classConfig['default'];
-                return `<div class="history-item flex items-center gap-3 p-2.5 rounded-lg border border-slate-700/20 bg-slate-800/20">
-                    <div class="w-2 h-2 rounded-full flex-shrink-0" style="background:${cfg.color}"></div>
+                return `<div class="history-item flex items-center gap-3 p-2.5 rounded-lg border border-slate-700/20 bg-slate-800/30">
+                    <div class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${cfg.color}"></div>
                     <div class="flex-1 min-w-0">
-                        <p class="text-xs font-medium text-slate-300 truncate">${item.prediction.replace('_', ' ')}</p>
-                        <p class="text-[10px] text-slate-600 truncate">${item.fileName}</p>
+                        <p class="text-xs font-semibold text-slate-200 truncate">${item.prediction.replace('_', ' ')}</p>
+                        <p class="text-[10px] text-slate-500 truncate">${item.fileName}</p>
                     </div>
                     <div class="text-right flex-shrink-0">
-                        <p class="text-[11px] font-mono text-slate-400">${item.confidence}%</p>
-                        <p class="text-[9px] text-slate-600">${item.timestamp}</p>
+                        <p class="text-[11px] font-mono text-cyan-400 font-bold">${item.confidence}%</p>
+                        <p class="text-[9px] text-slate-500">${item.timestamp}</p>
                     </div>
                 </div>`;
             }).join('');
@@ -802,9 +967,8 @@
         // ========== Report Download ==========
         downloadBtn.addEventListener('click', async () => {
             if (!currentFile) return;
-            
-            const originalHTML = downloadBtn.innerHTML;
-            downloadBtn.innerHTML = `<svg class="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> Generating...`;
+            const origHTML = downloadBtn.innerHTML;
+            downloadBtn.innerHTML = `<svg class="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> Generating PDF...`;
             downloadBtn.disabled = true;
 
             const formData = new FormData();
@@ -824,15 +988,151 @@
                 a.click();
                 a.remove();
                 window.URL.revokeObjectURL(url);
-                showToast('Report downloaded');
+                showToast('Diagnostic report downloaded');
             } catch (e) {
                 console.error(e);
                 showToast('Error generating report', 'error');
             } finally {
-                downloadBtn.innerHTML = originalHTML;
+                downloadBtn.innerHTML = origHTML;
                 downloadBtn.disabled = false;
             }
         });
+
+        // ================= ORTHOBOT CHATBOT LOGIC =================
+        function toggleDrawer(open = null) {
+            const isCurrentlyOpen = orthobotDrawer.classList.contains('drawer-open');
+            const shouldOpen = open !== null ? open : !isCurrentlyOpen;
+            if (shouldOpen) {
+                orthobotDrawer.classList.remove('drawer-closed');
+                orthobotDrawer.classList.add('drawer-open');
+                unreadDot.classList.add('hidden');
+                setTimeout(() => chatInput.focus(), 250);
+            } else {
+                orthobotDrawer.classList.remove('drawer-open');
+                orthobotDrawer.classList.add('drawer-closed');
+            }
+        }
+
+        orthobotFloatBtn.addEventListener('click', () => toggleDrawer());
+        headerGuideBtn.addEventListener('click', () => toggleDrawer(true));
+        closeChatBtn.addEventListener('click', () => toggleDrawer(false));
+        
+        openGuidanceBtn.addEventListener('click', () => {
+            toggleDrawer(true);
+            sendChatMessage("What does my diagnosis mean?");
+        });
+        
+        askNonXrayBtn.addEventListener('click', () => {
+            toggleDrawer(true);
+            sendChatMessage("Why was my image flagged as a non-radiograph?");
+        });
+
+        // Quick prompt chips
+        document.getElementById('chat-chips-container').addEventListener('click', e => {
+            const btn = e.target.closest('.chip-btn');
+            if (btn && btn.dataset.prompt) {
+                sendChatMessage(btn.dataset.prompt);
+            }
+        });
+
+        chatSendBtn.addEventListener('click', () => {
+            const text = chatInput.value.trim();
+            if (text) {
+                sendChatMessage(text);
+                chatInput.value = '';
+            }
+        });
+
+        chatInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                chatSendBtn.click();
+            }
+        });
+
+        function appendUserMessage(text) {
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble-user';
+            bubble.textContent = text;
+            chatMessages.appendChild(bubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function appendBotMessage(markdown) {
+            const bubble = document.createElement('div');
+            bubble.className = 'chat-bubble-bot';
+            bubble.innerHTML = formatMarkdown(markdown);
+            chatMessages.appendChild(bubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function formatMarkdown(md) {
+            let html = md
+                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+                .replace(/^#### (.*$)/gim, '<h4>$1</h4>')
+                .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/gim, '<em>$1</em>')
+                .replace(/`([^`]+)`/gim, '<code class="bg-slate-800 text-cyan-300 px-1 py-0.5 rounded text-xs">$1</code>')
+                .replace(/^\> (.*$)/gim, '<blockquote>$1</blockquote>')
+                .replace(/^\- (.*$)/gim, '<li>$1</li>');
+            
+            // Wrap loose list items in <ul>
+            html = html.replace(/(<li>[\s\S]*?<\/li>)/gm, '<ul>$1</ul>');
+            // Clean up adjacent <ul> tags
+            html = html.replace(/<\/ul>\s*<ul>/g, '');
+            // Convert double linebreaks to paragraphs
+            html = html.split('\n\n').map(p => {
+                if (p.startsWith('<h') || p.startsWith('<ul') || p.startsWith('<blockquote')) return p;
+                return `<p>${p}</p>`;
+            }).join('');
+            return html;
+        }
+
+        async function sendChatMessage(message) {
+            appendUserMessage(message);
+
+            // Construct payload with active diagnostic context
+            const contextPayload = {
+                prediction: lastResult ? lastResult.prediction : null,
+                confidence: lastResult ? lastResult.confidence : null,
+                probabilities: lastResult ? lastResult.probabilities : null,
+                is_valid_xray: lastResult ? lastResult.is_valid_xray : true
+            };
+
+            // Loading indicator
+            const typingBubble = document.createElement('div');
+            typingBubble.className = 'chat-bubble-bot flex items-center gap-1.5 py-3';
+            typingBubble.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span><span class="text-xs text-slate-400">OrthoBot is formulating clinical response...</span>`;
+            chatMessages.appendChild(typingBubble);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            try {
+                const res = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: message, context: contextPayload })
+                });
+
+                typingBubble.remove();
+
+                if (!res.ok) throw new Error('Failed to fetch reply');
+                const data = await res.json();
+                appendBotMessage(data.response);
+
+                // Update chips if suggestions returned
+                if (data.suggestions && data.suggestions.length > 0) {
+                    const chipsContainer = document.getElementById('chat-chips-container');
+                    chipsContainer.innerHTML = data.suggestions.map(s => 
+                        `<button class="chip-btn" data-prompt="${s}">${s}</button>`
+                    ).join('');
+                }
+
+            } catch (err) {
+                typingBubble.remove();
+                appendBotMessage("⚠️ *I encountered an issue communicating with the clinical guide server. Please try again.*");
+                console.error(err);
+            }
+        }
     </script>
 </body>
 </html>

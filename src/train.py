@@ -144,11 +144,12 @@ def evaluate_model(model, dataloader, device, class_names):
 def main():
     parser = argparse.ArgumentParser(description="Train OrthoAI Model")
     parser.add_argument('--data_dir', type=str, default='data', help='Directory containing the dataset')
-    parser.add_argument('--epochs', type=int, default=25, help='Number of training epochs')
-    parser.add_argument('--batch_size', type=int, default=32, help='Batch size for training and validation')
-    parser.add_argument('--lr', type=float, default=0.0001, help='Learning rate')
+    parser.add_argument('--epochs', type=int, default=15, help='Number of training epochs')
+    parser.add_argument('--batch_size', type=int, default=16, help='Batch size for training and validation')
+    parser.add_argument('--lr', type=float, default=0.0003, help='Learning rate')
     parser.add_argument('--output_dir', type=str, default='models', help='Directory to save output models and metrics')
     parser.add_argument('--num_workers', type=int, default=0, help='Number of dataloader workers')
+    parser.add_argument('--freeze_early', action='store_true', default=True, help='Freeze early backbone layers for faster training')
     
     args = parser.parse_args()
     
@@ -162,33 +163,62 @@ def main():
     
     print("Initializing model...")
     model = OrthoAIModel(num_classes=len(CLASS_NAMES), pretrained=True)
+    
+    if args.freeze_early:
+        print("Freezing early layers (conv1, bn1, layer1, layer2) for efficient CPU fine-tuning...")
+        for p in model.backbone.conv1.parameters():
+            p.requires_grad = False
+        for p in model.backbone.bn1.parameters():
+            p.requires_grad = False
+        for p in model.backbone.layer1.parameters():
+            p.requires_grad = False
+        for p in model.backbone.layer2.parameters():
+            p.requires_grad = False
+            
     model = model.to(device)
     
-    criterion = nn.CrossEntropyLoss()
-    optimizer = optim.Adam(model.parameters(), lr=args.lr)
+    # Calculate inverse frequency class weights to balance dataset
+    class_counts = [0] * len(CLASS_NAMES)
+    for _, label in train_loader.dataset.samples:
+        class_counts[label] += 1
+    total_samples = len(train_loader.dataset)
+    class_weights = torch.FloatTensor([
+        total_samples / (len(CLASS_NAMES) * max(count, 1))
+        for count in class_counts
+    ]).to(device)
+    weights_dict = {CLASS_NAMES[i]: round(float(class_weights[i]), 3) for i in range(len(CLASS_NAMES))}
+    print(f"Dataset counts: {dict(zip(CLASS_NAMES, class_counts))}")
+    print(f"Balanced class weights: {weights_dict}")
+    
+    criterion = nn.CrossEntropyLoss(weight=class_weights)
+    trainable_params = [p for p in model.parameters() if p.requires_grad]
+    optimizer = optim.AdamW(trainable_params, lr=args.lr, weight_decay=1e-4)
+    scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs, eta_min=1e-6)
     
     best_val_acc = 0.0
     best_model_path = os.path.join(args.output_dir, 'best_model.pth')
     
-    print("Starting training...")
+    print(f"Starting training for {args.epochs} epochs...")
     for epoch in range(args.epochs):
         start_time = time.time()
         
         train_loss, train_acc = train_one_epoch(model, train_loader, criterion, optimizer, device)
         val_loss, val_acc = validate(model, val_loader, criterion, device)
+        scheduler.step()
         
         epoch_time = time.time() - start_time
+        current_lr = scheduler.get_last_lr()[0]
         
-        print(f"Epoch {epoch+1}/{args.epochs} [{epoch_time:.2f}s] - "
-              f"Train Loss: {train_loss:.4f}, Train Acc: {train_acc:.4f} - "
-              f"Val Loss: {val_loss:.4f}, Val Acc: {val_acc:.4f}")
+        print(f"Epoch {epoch+1:02d}/{args.epochs:02d} [{epoch_time:.1f}s] (lr={current_lr:.6f}) - "
+              f"Train Loss: {train_loss:.4f}, Train Acc: {train_acc*100:.2f}% | "
+              f"Val Loss: {val_loss:.4f}, Val Acc: {val_acc*100:.2f}%")
         
         if val_acc > best_val_acc:
             best_val_acc = val_acc
-            print(f"Saving new best model with validation accuracy: {best_val_acc:.4f}")
+            print(f"  [BEST] New best model achieved! Val Acc: {best_val_acc*100:.2f}%. Saving...")
             save_model(model, best_model_path, epoch=epoch + 1, accuracy=best_val_acc)
             
-    print("Training complete. Evaluating best model on validation set...")
+    print("\nTraining complete. Evaluating best model on validation set...")
     # Load best model for evaluation
     from src.model import load_model
     model = load_model(best_model_path, device=device, num_classes=len(CLASS_NAMES))

@@ -146,19 +146,20 @@ def get_dataloaders(data_dir: str, batch_size: int = 32, num_workers: int = 0) -
     train_dataset = BoneXRayDataset(train_dir, transform=train_transform)
     val_dataset = BoneXRayDataset(val_dir, transform=val_transform)
     
+    cuda_avail = torch.cuda.is_available()
     train_loader = DataLoader(
         train_dataset, 
         batch_size=batch_size, 
         shuffle=True, 
         num_workers=num_workers,
-        pin_memory=True
+        pin_memory=cuda_avail
     )
     val_loader = DataLoader(
         val_dataset, 
         batch_size=batch_size, 
         shuffle=False, 
         num_workers=num_workers,
-        pin_memory=True
+        pin_memory=cuda_avail
     )
     
     return train_loader, val_loader
