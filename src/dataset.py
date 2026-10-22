@@ -39,13 +39,14 @@ def apply_clahe(image_bgr: np.ndarray) -> np.ndarray:
 
 def get_train_transforms() -> A.Compose:
     """
-    Get albumentations composition for training.
+    Get albumentations composition for training with aspect-ratio preservation.
     
     Returns:
         A.Compose: Training transforms.
     """
     return A.Compose([
-        A.Resize(IMG_SIZE, IMG_SIZE),
+        A.LongestMaxSize(max_size=IMG_SIZE),
+        A.PadIfNeeded(min_height=IMG_SIZE, min_width=IMG_SIZE, border_mode=cv2.BORDER_CONSTANT),
         A.HorizontalFlip(p=0.5),
         A.Affine(translate_percent=(-0.05, 0.05), scale=(0.9, 1.1), rotate=(-15, 15), p=0.5),
         A.RandomBrightnessContrast(p=0.3),
@@ -55,13 +56,14 @@ def get_train_transforms() -> A.Compose:
 
 def get_val_transforms() -> A.Compose:
     """
-    Get albumentations composition for validation.
+    Get albumentations composition for validation with aspect-ratio preservation.
     
     Returns:
         A.Compose: Validation transforms.
     """
     return A.Compose([
-        A.Resize(IMG_SIZE, IMG_SIZE),
+        A.LongestMaxSize(max_size=IMG_SIZE),
+        A.PadIfNeeded(min_height=IMG_SIZE, min_width=IMG_SIZE, border_mode=cv2.BORDER_CONSTANT),
         A.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD),
         ToTensorV2(),
     ])

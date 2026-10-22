@@ -196,28 +196,30 @@ class OrthoAIChatbot:
         is_valid_xray = context.get("is_valid_xray", True)
 
         # 1. Non-Xray upload query
-        if not is_valid_xray or "not an xray" in msg or "random image" in msg or "wrong image" in msg:
+        if not is_valid_xray or any(phrase in msg for phrase in [
+            "not an xray", "not an x-ray", "random image", "wrong image", "color image", 
+            "photo of", "disclaimer", "dog", "cat", "car", "face", "meme", "selfie", "person"
+        ]):
             return {
                 "response": (
-                    "### ⚠️ Notice on Non-Radiographic Images\n\n"
-                    "OrthoAI's neural network is specialized exclusively for **bone radiographs (X-rays)**. "
-                    "When non-X-ray images (such as color photos of people, animals, or objects) are submitted:\n\n"
-                    "- The deep-learning feature extractors are presented with out-of-distribution patterns.\n"
-                    "- Our automated **Radiograph Verifier** flags these images for excessive color saturation or atypical dynamic range.\n\n"
-                    "**How to resolve:**\n"
-                    "1. Ensure you upload authentic medical bone X-rays (PNG, JPG, BMP).\n"
-                    "2. Avoid using photos taken of computer screens with heavy color glare or angle distortion.\n"
-                    "3. Export directly from your PACS / DICOM viewer for optimal clarity."
+                    "### ⚠️ Radiograph Verification Policy & Safeguards\n\n"
+                    "OrthoAI utilizes a deep convolutional neural network calibrated **strictly for monochromatic medical bone X-rays**.\n\n"
+                    "- **Why upload was flagged:** Natural color photographs (faces, landscapes, animals, everyday objects) have high RGB color dispersion and saturation, whereas genuine bone radiographs are single-channel grayscale transmissions.\n"
+                    "- **Algorithmic Guardrails:** If a non-radiograph is submitted, the system flags it immediately to prevent clinically meaningless hallucinations.\n\n"
+                    "**Accepted Inputs:**\n"
+                    "1. Plain radiographs (frontal, AP, lateral, oblique) of extremities, pelvis, spine, or ribs.\n"
+                    "2. DICOM-exported formats (`.png`, `.jpg`, `.jpeg`, `.bmp`).\n"
+                    "3. Ensure the focal bone is centered and unobstructed by jewelry or external metal."
                 ),
                 "suggestions": [
                     "How do I upload an X-ray properly?",
-                    "What bone conditions can OrthoAI detect?",
+                    "What conditions can OrthoAI diagnose?",
                     "How does the Grad-CAM heatmap work?"
                 ]
             }
 
         # 2. Procedural Guidance queries
-        if any(w in msg for w in ["guide", "how to use", "procedure", "steps", "workflow", "start", "instruction", "help"]):
+        if any(w in msg for w in ["guide", "how to use", "how do i use", "procedure", "steps", "workflow", "start", "instruction", "manual", "help"]):
             return {
                 "response": self.PROCEDURAL_GUIDE,
                 "suggestions": [
@@ -228,73 +230,278 @@ class OrthoAIChatbot:
             }
 
         # 3. Explain Grad-CAM Heatmap
-        if any(w in msg for w in ["gradcam", "grad-cam", "heatmap", "attention", "colors", "red", "visual evidence"]):
+        if any(w in msg for w in ["gradcam", "grad-cam", "heatmap", "attention", "colors", "red", "activation", "explainability"]):
             return {
                 "response": (
                     "### 🎯 Understanding Grad-CAM Visual Evidence\n\n"
-                    "**Grad-CAM (Gradient-weighted Class Activation Mapping)** reveals where the AI looked when making its diagnostic decision:\n\n"
-                    "- 🔴 **Red & Crimson Zones**: The highest-activation pixels. These regions exerted the strongest mathematical influence on the classification (e.g. the specific fracture line or osteolytic lesion).\n"
-                    "- 🟡 **Yellow & Orange Zones**: Moderate activation regions showing surrounding trabecular or periosteal context.\n"
-                    "- 🔵 **Blue & Violet Zones**: Low or baseline regions representing normal anatomical background.\n\n"
-                    "**Clinical Tip**: Use the **'Side-by-Side'** or **'Grad-CAM'** tabs above to visually corroborate the focal point with known anatomical landmarks."
+                    "**Grad-CAM (Gradient-weighted Class Activation Mapping)** computes gradients from the final convolutional layer (`model.backbone.layer4[-1]`) flowing back to the predicted class:\n\n"
+                    "- 🔴 **Crimson / Red (Peak Activation)**: The primary anatomical focal point driving the classification. In fractures, this aligns directly with cortical step-offs or radiolucent fracture lines.\n"
+                    "- 🟡 **Yellow / Orange (Contextual Margin)**: Secondary regions of importance, such as surrounding trabecular compression or periosteal thickening.\n"
+                    "- 🔵 **Blue / Cyan (Background)**: Anatomical baseline that the model considered normal or non-pathological.\n\n"
+                    "**Clinical Verification**: Switch to the **'Side-by-Side'** or **'PACS Studio'** view above to verify that the AI's focal hotspot corresponds precisely to the patient's symptomatic area."
                 ),
                 "suggestions": [
                     "What does my diagnosis mean?",
                     "What next steps should I take?",
+                    "How accurate is OrthoAI compared to baselines?"
+                ]
+            }
+
+        # 4. Symptoms / Acute Trauma / "Is it Broken?" / Ottawa Rules
+        if any(w in msg for w in ["fell", "fall", "injury", "swollen", "swelling", "pain", "broken", "bruis", "sprain", "twisted", "pop", "hurt", "accident"]):
+            pred_ctx = f" Based on the active scan diagnosed as **{prediction.replace('_', ' ')}**, " if prediction else " "
+            return {
+                "response": (
+                    "### 🚨 Acute Bone Trauma & Fracture Assessment\n\n"
+                    f"{pred_ctx}Here are key clinical indicators used by orthopedic specialists to evaluate acute skeletal injuries:\n\n"
+                    "**Signs of a Definite Fracture:**\n"
+                    "- ⚡ **Inability to Bear Weight**: Inability to take 4 consecutive steps immediately after injury and during evaluation (Ottawa Rule criteria).\n"
+                    "- ⚡ **Point Bone Tenderness**: Sharp, focal pain elicited by pressing directly on the bone (e.g. malleolus, navicular, metatarsal) rather than surrounding ligaments.\n"
+                    "- ⚡ **Visible Deformity or Crepitus**: Angulation, abnormal rotation, or a palpable grinding sensation under the skin.\n"
+                    "- ⚡ **Rapid Ecchymosis & Edema**: Deep bruising and intense swelling appearing within 1–2 hours.\n\n"
+                    "**Immediate First-Aid (P.O.L.I.C.E. Protocol):**\n"
+                    "1. **Protection**: Immobilize with a rigid splint or walking boot.\n"
+                    "2. **Optimal Loading**: Strict non-weight-bearing (NWB) until formal X-ray review.\n"
+                    "3. **Ice**: 15–20 minutes every 2–3 hours (wrapped in cloth, avoid direct skin contact).\n"
+                    "4. **Compression & Elevation**: Wrap with an elastic bandage and elevate the injured limb above heart level.\n\n"
+                    "⚠️ **Emergency Red Flags**: Puncture through skin (compound fracture), numbness/tingling in distal toes/fingers, cold/pale extremity, or severe intractable pain."
+                ),
+                "suggestions": [
+                    "What is the difference between a fracture and a sprain?",
+                    "How long does a broken bone take to heal?",
+                    "Will I need surgery or just a cast?"
+                ]
+            }
+
+        # 5. Healing Timelines & Recovery Stages
+        if any(w in msg for w in ["healing", "heal", "how long", "timeline", "recovery", "union", "weeks", "months", "take to heal"]):
+            return {
+                "response": (
+                    "### ⏱️ Bone Healing Timelines & Biological Stages\n\n"
+                    "Bone possesses the unique biological capability to regenerate complete architecture without fibrous scar tissue. Expected recovery varies by anatomical location and patient age:\n\n"
+                    "**Typical Healing Durations by Anatomical Site:**\n"
+                    "- **Fingers / Toes / Metatarsals**: 3 to 6 weeks\n"
+                    "- **Wrist / Distal Radius (Colles fracture)**: 6 to 8 weeks\n"
+                    "- **Clavicle / Humerus (Arm)**: 6 to 10 weeks\n"
+                    "- **Tibia / Fibula (Lower Leg)**: 10 to 16 weeks\n"
+                    "- **Femur (Thigh bone)**: 12 to 24 weeks\n\n"
+                    "**The Three Biological Stages of Bone Healing:**\n"
+                    "1. **Inflammatory Phase (Days 1–7)**: Fracture hematoma forms, attracting osteoclasts and fibroblasts that release angiogenic growth factors.\n"
+                    "2. **Reparative Phase (Weeks 2–8)**: Chondrocytes form a soft fibrocartilage callus, which osteoblasts gradually convert into a rigid mineralized bony callus (visible on follow-up X-rays).\n"
+                    "3. **Remodeling Phase (Months to Years)**: Compact cortical bone is restored along lines of mechanical stress via Wolff's Law."
+                ),
+                "suggestions": [
+                    "What can I eat or do to speed up bone healing?",
+                    "Can you walk on a hairline fracture?",
+                    "What does non-union or delayed union mean?"
+                ]
+            }
+
+        # 6. Specific Fracture Types (Comminuted, Displaced, Compound, Hairline, Greenstick)
+        if any(w in msg for w in ["comminuted", "displaced", "compound", "open fracture", "hairline", "stress fracture", "greenstick", "types of fracture"]):
+            return {
+                "response": (
+                    "### 🦴 Classification of Bone Fractures\n\n"
+                    "Orthopedic traumatologists classify fractures based on structural failure mechanics:\n\n"
+                    "- **Comminuted Fracture**: The bone has shattered or broken into 3 or more distinct fragments. Common in high-velocity trauma (motor vehicle accidents, high falls). Most often requires open reduction and internal fixation (ORIF) with titanium anatomical contour plates and screws.\n"
+                    "- **Displaced vs Non-Displaced**: In displaced fractures, bone ends have lost their anatomical axis and must be realigned (reduced). In non-displaced fractures, cortical continuity is disrupted but alignment is maintained.\n"
+                    "- **Compound (Open) Fracture**: Bone penetrates through the dermal envelope. This is a **true orthopedic surgical emergency** requiring urgent IV cephalosporin/aminoglycoside antibiotics and formal surgical debridement within 6 hours to prevent chronic osteomyelitis.\n"
+                    "- **Hairline / Stress Fracture**: Micro-fractures from chronic repetitive loading (frequent in runners and military recruits). Often radiographically occult initially, becoming visible at 2–3 weeks when periosteal callus forms.\n"
+                    "- **Greenstick Fracture**: Incomplete fracture characteristic of pediatric bone; one cortex buckles while the opposite remains in continuity."
+                ),
+                "suggestions": [
+                    "Will I need surgery or just a cast?",
+                    "What questions should I ask my doctor?",
+                    "What does my diagnosis mean?"
+                ]
+            }
+
+        # 7. Surgery vs Conservative Management (Casts, Boots, ORIF)
+        if any(w in msg for w in ["surgery", "operation", "cast", "splint", "boot", "orif", "screws", "plates", "pins", "fixation"]):
+            return {
+                "response": (
+                    "### 🩺 Conservative vs. Surgical Orthopedic Management\n\n"
+                    "The treatment algorithm depends strictly on mechanical stability, articular congruity, and displacement:\n\n"
+                    "**Conservative Management (Non-Operative):**\n"
+                    "- **Indications**: Non-displaced fractures, stable extra-articular injuries, or pediatric fractures with high remodeling potential.\n"
+                    "- **Modality**: Rigid plaster/fiberglass casting, functional bracing, or pneumatic walking boots for 4–8 weeks.\n"
+                    "- **Benefits**: Eliminates surgical infection, hardware protrusion, and anesthesia risks.\n\n"
+                    "**Surgical Fixation (ORIF / Intramedullary Nailing):**\n"
+                    "- **Indications**: Unstable, displaced, or multi-fragment comminuted fractures, articular surface incongruity (>2mm step-off), or polytrauma patients needing early mobilization.\n"
+                    "- **ORIF (Open Reduction Internal Fixation)**: Direct surgical exposure to anatomically align bone fragments, secured with low-profile titanium plates and locking screws.\n"
+                    "- **Intramedullary (IM) Nailing**: Inserting a load-sharing titanium rod into the central marrow canal of long bones (femur, tibia), preserving periosteal blood supply and enabling accelerated weight bearing."
+                ),
+                "suggestions": [
+                    "What questions should I ask my surgeon?",
+                    "How long does a broken bone take to heal?",
+                    "What are the risks of bone surgery?"
+                ]
+            }
+
+        # 8. DEXA Scans, T-Scores, & Bone Mineral Density
+        if any(w in msg for w in ["dexa", "t-score", "t score", "z-score", "density", "bmd", "osteopenia"]):
+            return {
+                "response": (
+                    "### 📊 DEXA Scans & Bone Mineral Density (BMD) Interpretation\n\n"
+                    "A **Dual-Energy X-ray Absorptiometry (DEXA)** scan is the gold standard clinical test for measuring bone mineral density, typically evaluated at the femoral neck and lumbar spine (L1–L4):\n\n"
+                    "**World Health Organization (WHO) T-Score Diagnostic Criteria:**\n"
+                    "- 🟢 **Normal BMD**: `T >= -1.0 SD` (Bone density within 1 standard deviation of a young healthy adult reference).\n"
+                    "- 🟡 **Osteopenia (Low Bone Mass)**: `-2.5 < T < -1.0 SD` (Elevated fracture risk; lifestyle modifications and serial monitoring recommended).\n"
+                    "- 🟠 **Osteoporosis**: `T <= -2.5 SD` (Substantial micro-architectural deterioration; medical pharmacotherapy indicated).\n"
+                    "- 🔴 **Severe / Established Osteoporosis**: `T <= -2.5 SD` accompanied by one or more fragility fractures (e.g. vertebral wedge collapse or hip fracture from standing height).\n\n"
+                    "**T-Score vs Z-Score:**\n"
+                    "- **T-Score**: Compares your bone density against a healthy young adult reference peak (age 30).\n"
+                    "- **Z-Score**: Compares your bone density against an age- and sex-matched cohort. A Z-score below `-2.0` suggests secondary osteoporosis (e.g., hyperparathyroidism, glucocorticoid use, or malabsorption)."
+                ),
+                "suggestions": [
+                    "What medications treat osteoporosis?",
+                    "What is the difference between osteoporosis and osteoarthritis?",
+                    "What questions should I ask my doctor about DEXA?"
+                ]
+            }
+
+        # 9. Osteoporosis vs Osteoarthritis Differentiation
+        if any(w in msg for w in ["osteoarthritis", "difference between", "arthritis vs osteoporosis", "wear and tear"]):
+            return {
+                "response": (
+                    "### ⚖️ Osteoporosis vs. Osteoarthritis: Key Differences\n\n"
+                    "Although both conditions commonly affect older adults, their biological mechanisms and clinical presentations are entirely distinct:\n\n"
+                    "| Feature | Osteoporosis | Osteoarthritis |\n"
+                    "| :--- | :--- | :--- |\n"
+                    "| **Primary Pathology** | Loss of bone mass & micro-architecture | Degeneration of articular cartilage & joint margins |\n"
+                    "| **Symptom Profile** | **Silent condition** (painless until a fracture occurs) | Joint pain, stiffness, crepitus, worse with movement |\n"
+                    "| **Diagnostic Gold Standard** | DEXA scan (BMD T-Score <= -2.5) | Weight-bearing plain radiographs (joint space narrowing, osteophytes) |\n"
+                    "| **Characteristic Locations** | Hip, vertebral bodies, distal radius | Knees, hips, DIP/PIP finger joints, cervical spine |\n"
+                    "| **Primary Treatment** | Bisphosphonates, Denosumab, Calcium, Vitamin D | NSAIDs, physical therapy, joint injections, joint arthroplasty |\n"
+                    "\n> *Note: A patient can simultaneously have osteoporosis and osteoarthritis in different or even adjacent skeletal regions.*"
+                ),
+                "suggestions": [
+                    "What are the best exercises for osteoporosis?",
+                    "What does my diagnosis mean?",
+                    "Explain the Grad-CAM heatmap"
+                ]
+            }
+
+        # 10. Bone Cancer & Neoplastic Lesions
+        if any(w in msg for w in ["cancer", "tumor", "tumour", "malignan", "osteosarcoma", "ewing", "metastasis", "lesion", "lump", "codman"]):
+            return {
+                "response": (
+                    "### 🔴 Bone Tumors & Neoplastic Lesion Indicators\n\n"
+                    "Bone neoplasms are categorized as either **primary** (originating in bone cells) or **secondary / metastatic** (spreading from other organs):\n\n"
+                    "**Primary Bone Malignancies:**\n"
+                    "- **Osteosarcoma**: Most frequent in adolescents and young adults; predilection for the metaphyseal ends of long bones (distal femur, proximal tibia). Hallmark signs include sunburst periosteal reaction and Codman's triangle.\n"
+                    "- **Ewing Sarcoma**: Predominantly affects pediatric and teenage diaphyses (femur, tibia, pelvis), presenting with characteristic 'onion-skin' laminated periosteal layering.\n"
+                    "- **Chondrosarcoma**: Cartilage-forming tumor occurring in adults over 40; demonstrates 'popcorn' rings-and-arcs calcification.\n\n"
+                    "**Metastatic Bone Disease:**\n"
+                    "- Far more common than primary sarcoma. Most frequent primary sources include breast, prostate, lung, kidney, and thyroid.\n\n"
+                    "⚠️ **Clinical Warning Signs Requiring Urgent Specialist Referral:**\n"
+                    "1. Deep, unremitting bone ache that awakens the patient from sleep.\n"
+                    "2. Rapidly enlarging, firm, deep-seated palpable mass.\n"
+                    "3. Unexplained weight loss, drenching night sweats, or fatigue.\n"
+                    "4. Pathological fracture occurring with minimal or zero antecedent trauma."
+                ),
+                "suggestions": [
+                    "What staging tests are needed for bone tumors?",
+                    "Who should perform a bone biopsy?",
+                    "What questions should I ask an orthopedic oncologist?"
+                ]
+            }
+
+        # 11. Soft Tissue & Imaging Modality Capabilities (MRI vs CT vs X-ray)
+        if any(w in msg for w in ["mri", "ct scan", "soft tissue", "ligament", "tendon", "meniscus", "acl", "cartilage", "xray vs mri"]):
+            return {
+                "response": (
+                    "### 🔬 Imaging Modality Comparison: X-ray vs. CT vs. MRI\n\n"
+                    "Plain X-rays are the fundamental first-line screening tool, but have distinct physical limitations:\n\n"
+                    "- **Plain Radiography (X-Ray)**:\n"
+                    "  - *Strengths*: Fast, cost-effective, excellent for bony cortex, macroscopic fractures, dislocations, and alignment.\n"
+                    "  - *Limitations*: Cannot visualize non-radiopaque soft tissues (ACL, meniscus, rotator cuff tendons, articular cartilage).\n\n"
+                    "- **Computed Tomography (CT)**:\n"
+                    "  - *Strengths*: Sub-millimeter 3D cross-sectional reconstruction of complex articular fractures (tibial plateau, acetabulum, spine).\n"
+                    "  - *Role*: Pre-operative surgical planning and detection of occult fractures.\n\n"
+                    "- **Magnetic Resonance Imaging (MRI)**:\n"
+                    "  - *Strengths*: Unmatched soft-tissue contrast resolution. Visualizes marrow edema, stress fractures before X-ray changes occur, ligament tears (ACL/MCL), cartilage loss, and tumor extent.\n"
+                    "  - *Radiation*: None (uses magnetic fields and radiofrequency pulses)."
+                ),
+                "suggestions": [
+                    "Is X-ray radiation dangerous?",
+                    "How does OrthoAI detect bone fractures?",
                     "What questions should I ask my doctor?"
                 ]
             }
 
-        # 4. Feedback on Current Diagnosis
-        if any(w in msg for w in ["feedback", "result", "finding", "diagnosis", "mean", "what does", "my scan", "prediction", "action"]):
+        # 12. Radiation Safety & Exposure
+        if any(w in msg for w in ["radiation", "safe", "dose", "harmful", "danger", "pregnant"]):
+            return {
+                "response": (
+                    "### 🛡️ Diagnostic Radiation Safety Facts\n\n"
+                    "Medical X-rays use ionizing radiation, but modern digital radiography minimizes exposure to exceptionally low, controlled levels:\n\n"
+                    "- **Extremity Radiograph (Arm, Leg, Ankle, Hand)**: ~`0.001 mSv` (equivalent to less than 3 hours of natural background cosmic/terrestrial radiation).\n"
+                    "- **Chest Radiograph**: ~`0.1 mSv` (equivalent to ~10 days of natural environmental background radiation).\n"
+                    "- **Pelvis / Spine Radiograph**: ~`0.6 to 1.5 mSv` (equivalent to 2–6 months of background).\n"
+                    "- **Average Annual Natural Background**: ~`3.0 mSv` per year from radon, solar rays, and soil minerals.\n\n"
+                    "**Safety Standard (ALARA)**: Radiologists adhere to *As Low As Reasonably Achievable*. For extremity injuries, the clinical benefit of identifying an unstable fracture overwhelmingly outweighs the negligible radiation risk.\n\n"
+                    "⚠️ *Pregnancy Note*: Always inform the radiology technologist if you are or might be pregnant so lead pelvic shielding can be applied."
+                ),
+                "suggestions": [
+                    "How does OrthoAI work?",
+                    "What conditions can OrthoAI detect?",
+                    "Show procedure guide"
+                ]
+            }
+
+        # 13. Active Diagnostic Feedback (Triggered by user asking about scan/results)
+        if any(w in msg for w in ["feedback", "result", "finding", "diagnosis", "mean", "what does", "my scan", "prediction", "action", "opinion"]):
             if prediction and prediction in self.FEEDBACK_BY_CLASS:
                 fb = self.FEEDBACK_BY_CLASS[prediction]
                 conf_pct = (confidence * 100 if confidence <= 1.0 else confidence)
                 
                 resp = (
                     f"### {fb['title']}\n"
-                    f"**Model Confidence**: `{conf_pct:.1f}%`\n\n"
+                    f"**Algorithm Confidence**: `{conf_pct:.1f}%`\n\n"
                     f"{fb['summary']}\n\n"
-                    "#### 🔎 Clinical Observations:\n" +
+                    "#### 🔎 Clinical Radiological Observations:\n" +
                     "\n".join(f"- {note}" for note in fb["clinical_notes"]) +
-                    "\n\n#### 🩺 Recommended Next Steps:\n" +
+                    "\n\n#### 🩺 Recommended Next Clinical Steps:\n" +
                     "\n".join(f"- {step}" for step in fb["next_steps"]) +
-                    "\n\n> *Reminder: Always present this diagnostic summary to a certified physician or radiologist for clinical confirmation.*"
+                    "\n\n> *Adjunctive Decision Support Disclaimer: OrthoAI assists clinical workflow; final diagnosis must be established by a qualified healthcare professional.*"
                 )
                 return {
                     "response": resp,
                     "suggestions": [
                         "What questions should I ask my doctor?",
                         "Explain the Grad-CAM heatmap",
-                        "How do I export a PDF report?"
+                        "How do I export the PDF report?"
                     ]
                 }
             else:
                 return {
                     "response": (
                         "### 🦴 Diagnostic Feedback Ready\n\n"
-                        "To receive customized clinical feedback, please upload a bone X-ray and click **Analyze X-Ray**. "
-                        "Once analyzed, I will generate a comprehensive breakdown tailored to your specific findings "
-                        "(Normal, Fracture, Osteoporosis, or Bone Cancer)."
+                        "To receive customized clinical feedback for your case:\n"
+                        "1. Upload a bone radiograph using the upload card above.\n"
+                        "2. Click **'Run Diagnostic Analysis'**.\n"
+                        "3. I will automatically formulate a detailed radiological summary, clinical notes, and triage advice tailored to your specific findings (Normal, Fracture, Osteoporosis, or Bone Cancer)."
                     ),
                     "suggestions": [
-                        "How to use OrthoAI?",
+                        "Show procedure guide",
                         "What conditions are supported?",
                         "How does AI detect bone fractures?"
                     ]
                 }
 
-        # 5. Doctor Consultation Questions
-        if any(w in msg for w in ["doctor", "questions to ask", "physician", "consultation", "specialist"]):
-            pred_text = f" for suspected **{prediction.replace('_', ' ')}**" if prediction else ""
+        # 14. Doctor Consultation Inquiries
+        if any(w in msg for w in ["doctor", "questions to ask", "physician", "consultation", "specialist", "ask my doctor", "surgeon"]):
+            pred_key = prediction if prediction in self.DOCTOR_QUESTIONS else "Normal"
+            q_list = self.DOCTOR_QUESTIONS[pred_key]
+            pred_text = f" for suspected **{pred_key.replace('_', ' ')}**" if prediction else ""
             return {
                 "response": (
                     f"### 📋 Key Questions to Ask Your Orthopedic Specialist{pred_text}\n\n"
-                    "1. *Does this radiograph require additional imaging (such as an MRI, CT scan, or DEXA scan)?*\n"
-                    "2. *Are there any signs of joint involvement, ligament damage, or soft-tissue compromise?*\n"
-                    "3. *What are the activity and weight-bearing restrictions while awaiting complete healing?*\n"
-                    "4. *Would physical therapy or orthotic bracing aid in my recovery?*\n"
-                    "5. *What red-flag symptoms (severe swelling, numbness, fever, intractable pain) should prompt emergency evaluation?*"
+                    + "\n".join(f"{i+1}. *{q}*" for i, q in enumerate(q_list)) +
+                    "\n\n**Additional Clinical Tips:**\n"
+                    "- Bring a printed copy of your **OrthoAI Diagnostic PDF Report** to your appointment.\n"
+                    "- Note down exact timestamps of when the pain started and what positions alleviate or worsen it."
                 ),
                 "suggestions": [
                     "What does my diagnosis mean?",
@@ -303,7 +510,7 @@ class OrthoAIChatbot:
                 ]
             }
 
-        # 6. Specific conditions inquiries
+        # 15. General Condition Specific Overviews
         for cond, key in [("fracture", "Fracture"), ("osteoporosis", "Osteoporosis"), ("cancer", "Bone_Cancer"), ("normal", "Normal")]:
             if cond in msg:
                 fb = self.FEEDBACK_BY_CLASS[key]
@@ -323,15 +530,16 @@ class OrthoAIChatbot:
                     ]
                 }
 
-        # 7. General fallback / OrthoAI overview
+        # 16. Conversational Fallback & Natural Language Assistant
         return {
             "response": (
-                "### 🦴 Welcome to the OrthoAI Diagnostic Assistant\n\n"
-                "I am your clinical guide for interpreting bone X-ray analyses. Here is what I can help you with:\n\n"
-                "- 📋 **Procedural Guide**: Step-by-step instructions on image capture, uploading, and reading heatmaps.\n"
-                "- 🩺 **Diagnostic Feedback**: Detailed clinical explanations and triage recommendations tailored to your scan results.\n"
-                "- ❓ **Orthopedic Q&A**: Answers regarding fractures, osteoporosis screening, bone lesions, and questions for your doctor.\n\n"
-                "Feel free to ask a question or select one of the suggested topics below."
+                "### 🦴 OrthoAI Interactive Clinical Assistant\n\n"
+                "I am your conversational orthopedic assistant and diagnostic guide. Here is what I can assist you with:\n\n"
+                "- 📋 **Procedural Navigation**: Step-by-step guidance on image ingestion, DICOM settings, and PACS manipulation.\n"
+                "- 🩺 **Scan Interpretation**: Real-time anatomical insights, probability breakdowns, and triage urgency based on your active radiograph.\n"
+                "- ❓ **Orthopedic Clinical Q&A**: In-depth explanations for fractures (comminuted, stress, greenstick), DEXA T-scores, healing durations, and surgery vs casts.\n"
+                "- 📄 **Documentation**: Archival PDF report generation for physician review.\n\n"
+                "Ask any question naturally or tap one of the suggested prompts below."
             ),
             "suggestions": [
                 "Show procedure guide",
