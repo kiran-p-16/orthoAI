@@ -112,6 +112,12 @@ class BoneXRayDataset(Dataset):
         if image_bgr is None:
             raise RuntimeError(f"Could not read image: {img_path}")
             
+        # Pre-resize if image is excessively large to avoid CPU bottleneck in CLAHE
+        h, w = image_bgr.shape[:2]
+        if max(h, w) > 512:
+            scale = 512.0 / max(h, w)
+            image_bgr = cv2.resize(image_bgr, (int(round(w * scale)), int(round(h * scale))), interpolation=cv2.INTER_AREA)
+
         # Apply CLAHE
         enhanced_bgr = apply_clahe(image_bgr)
         
