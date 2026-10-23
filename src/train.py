@@ -41,6 +41,7 @@ def train_one_epoch(model, dataloader, criterion, optimizer, device):
         loss = criterion(outputs, labels)
         
         loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=2.0)
         optimizer.step()
 
         running_loss += loss.item() * inputs.size(0)
@@ -190,9 +191,9 @@ def main():
     print(f"Dataset counts: {dict(zip(CLASS_NAMES, class_counts))}")
     print(f"Balanced class weights: {weights_dict}")
     
-    criterion = nn.CrossEntropyLoss(weight=class_weights)
+    criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=0.1)
     trainable_params = [p for p in model.parameters() if p.requires_grad]
-    optimizer = optim.AdamW(trainable_params, lr=args.lr, weight_decay=1e-4)
+    optimizer = optim.AdamW(trainable_params, lr=args.lr, weight_decay=1e-3)
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.epochs, eta_min=1e-6)
     
     best_val_acc = 0.0

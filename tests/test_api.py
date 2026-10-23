@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 import io
 from PIL import Image
+import numpy as np
 
 @pytest.fixture(scope="module")
 def client():
@@ -12,8 +13,12 @@ def client():
 
 @pytest.fixture()
 def dummy_image_bytes():
-    """Generate a dummy PNG image as bytes."""
-    img = Image.new('RGB', (224, 224), color=(128, 128, 128))
+    """Generate a dummy grayscale radiograph-like PNG image as bytes."""
+    arr = np.zeros((224, 224), dtype=np.uint8)
+    arr[40:180, 70:150] = 160
+    arr[60:160, 90:130] = 230
+    arr[20:200, 40:180] = np.clip(arr[20:200, 40:180] + 40, 0, 255)
+    img = Image.fromarray(arr).convert('RGB')
     buf = io.BytesIO()
     img.save(buf, format='PNG')
     buf.seek(0)
@@ -21,8 +26,12 @@ def dummy_image_bytes():
 
 @pytest.fixture()
 def large_dummy_image_bytes():
-    """Generate a non-224x224 dummy PNG image to test resize handling."""
-    img = Image.new('RGB', (512, 768), color=(100, 150, 200))
+    """Generate a non-224x224 dummy grayscale radiograph-like PNG image."""
+    arr = np.zeros((768, 512), dtype=np.uint8)
+    arr[150:600, 180:330] = 160
+    arr[200:550, 220:290] = 230
+    arr[100:680, 100:410] = np.clip(arr[100:680, 100:410] + 40, 0, 255)
+    img = Image.fromarray(arr).convert('RGB')
     buf = io.BytesIO()
     img.save(buf, format='PNG')
     buf.seek(0)
@@ -132,3 +141,5 @@ def test_predict_with_non_xray_color_image(client):
     assert data["is_valid_xray"] is False
     assert data["xray_warning"] is not None
     assert "Non-Radiographic" in data["xray_warning"]
+    assert data["prediction"] is None
+    assert data["heatmap_base64"] is None

@@ -276,6 +276,30 @@ async def predict(file: UploadFile = File(...)):
             img_bgr = cv2.imread(temp_path)
             is_valid_xray, xray_warning, xray_metrics = verify_xray_image(img_bgr)
 
+            if not is_valid_xray:
+                orig_pil = Image.open(temp_path)
+                orig_b64 = encode_image_to_base64(orig_pil)
+                return {
+                    "is_valid_xray": False,
+                    "xray_warning": xray_warning,
+                    "xray_metrics": xray_metrics,
+                    "prediction": None,
+                    "confidence": 0.0,
+                    "probabilities": None,
+                    "heatmap_base64": None,
+                    "original_base64": orig_b64,
+                    "clinical_insights": {
+                        "category": "Blocked: Non-Radiograph",
+                        "summary": "Diagnostic analysis blocked: The uploaded file was detected as a natural color photo or non-radiographic graphic.",
+                        "urgency": "Upload Blocked",
+                        "recommended_actions": [
+                            "Please upload an authentic grayscale bone X-ray radiograph (PNG, JPG, or DICOM export).",
+                            "Everyday photographs of people, pets, or objects cannot be diagnostically evaluated."
+                        ],
+                        "doctor_questions": []
+                    }
+                }
+
             results = await run_in_threadpool(
                 app.state.explainer.generate_heatmap,
                 temp_path
@@ -292,8 +316,8 @@ async def predict(file: UploadFile = File(...)):
                 "probabilities": results['probabilities'],
                 "heatmap_base64": heatmap_b64,
                 "original_base64": orig_b64,
-                "is_valid_xray": is_valid_xray,
-                "xray_warning": xray_warning,
+                "is_valid_xray": True,
+                "xray_warning": None,
                 "xray_metrics": xray_metrics,
                 "clinical_insights": clinical_insights
             }

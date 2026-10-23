@@ -1172,6 +1172,49 @@
         function renderResults(data) {
             skeletonSection.classList.add('hidden');
 
+            // Hard gate for non-radiographic uploads
+            if (data.is_valid_xray === false || !data.prediction) {
+                resultsSection.classList.remove('hidden');
+                nonXrayAlert.classList.remove('hidden');
+                nonXrayText.textContent = data.xray_warning || '⚠️ Diagnostic Analysis Blocked: Non-Radiographic Image Detected. OrthoAI is strictly designed for medical bone X-rays. Everyday photos or non-medical images cannot be diagnostically evaluated.';
+                
+                primaryDiagnosis.textContent = "Upload Blocked: Non-Radiograph";
+                primaryDiagnosis.style.color = "#f59e0b";
+                diagnosisDesc.textContent = "OrthoAI enforces a strict clinical safety guardrail: only authentic bone radiographs are processed. Non-radiographic uploads produce invalid AI outputs and are deliberately blocked.";
+                clinicalNote.textContent = "No predictions generated. Please select an authentic medical radiograph.";
+                
+                const cdssUrgency = document.getElementById('cdss-urgency');
+                const cdssWeightbearing = document.getElementById('cdss-weightbearing');
+                if (cdssUrgency && cdssWeightbearing) {
+                    cdssUrgency.textContent = '⛔ Blocked: Non-Radiographic Input';
+                    cdssUrgency.className = 'font-bold text-amber-400 text-[11px]';
+                    cdssWeightbearing.textContent = 'Evaluation Not Applicable';
+                    cdssWeightbearing.className = 'font-bold text-slate-400 text-[11px]';
+                }
+
+                const probContainer = document.getElementById('probabilities-container');
+                if (probContainer) {
+                    probContainer.innerHTML = '<div class="p-4 rounded-xl bg-amber-950/30 border border-amber-800/40 text-amber-300 text-xs text-center font-medium">⚠️ Predictions suppressed: Image does not meet medical radiographic criteria.</div>';
+                }
+
+                const imgOriginalFull = document.getElementById('res-original-full');
+                if (imgOriginalFull && data.original_base64) imgOriginalFull.src = data.original_base64;
+                const imgSideOriginal = document.getElementById('res-side-original');
+                if (imgSideOriginal && data.original_base64) imgSideOriginal.src = data.original_base64;
+                const imgSideHeatmap = document.getElementById('res-side-heatmap');
+                if (imgSideHeatmap && data.original_base64) imgSideHeatmap.src = data.original_base64;
+                const imgHeatmapFull = document.getElementById('res-heatmap-full');
+                if (imgHeatmapFull && data.original_base64) imgHeatmapFull.src = data.original_base64;
+
+                riskBadge.textContent = 'BLOCKED';
+                riskBadge.className = 'risk-badge risk-high';
+                confidenceText.textContent = '0%';
+                confidenceCircle.style.stroke = '#f59e0b';
+
+                showToast('Upload Blocked: Non-radiograph image detected', 'warning');
+                return;
+            }
+
             const predClass = data.prediction;
             const cleanName = predClass.replace('_', ' ');
             const config = classConfig[predClass] || classConfig['default'];
