@@ -57,17 +57,39 @@ async def lifespan(app: FastAPI):
         app.state.model = model
         app.state.explainer = explainer
         app.state.device = device
+        app.state.model_mtime = model_path.stat().st_mtime if model_path.exists() else None
         
     except Exception as e:
         print(f"Error loading model: {e}")
         app.state.model = None
         app.state.explainer = None
         app.state.device = device
+        app.state.model_mtime = None
 
     yield
     
     app.state.model = None
     app.state.explainer = None
+
+
+def ensure_latest_model(app: FastAPI):
+    """Hot-reloads model into memory if models/best_model.pth was modified on disk."""
+    model_path = Path(__file__).resolve().parent.parent / 'models' / 'best_model.pth'
+    if not model_path.exists():
+        return
+    current_mtime = model_path.stat().st_mtime
+    last_mtime = getattr(app.state, 'model_mtime', None)
+    if last_mtime is None or current_mtime > last_mtime:
+        try:
+            device = getattr(app.state, 'device', None) or get_device()
+            model = load_model(str(model_path), device=device, num_classes=len(CLASS_NAMES))
+            explainer = GradCAMExplainer(model, device)
+            app.state.model = model
+            app.state.explainer = explainer
+            app.state.model_mtime = current_mtime
+            print(f"[HOT-RELOAD] Successfully reloaded updated checkpoint: {model_path}")
+        except Exception as e:
+            print(f"[HOT-RELOAD ERROR] Could not reload checkpoint: {e}")
 
 
 app = FastAPI(title="OrthoAI API", lifespan=lifespan)
@@ -299,6 +321,9 @@ async def predict(file: UploadFile = File(...)):
                         "doctor_questions": []
                     }
                 }
+
+            # Ensure in-memory model reflects latest disk checkpoint
+            ensure_latest_model(app)
 
             results = await run_in_threadpool(
                 app.state.explainer.generate_heatmap,
